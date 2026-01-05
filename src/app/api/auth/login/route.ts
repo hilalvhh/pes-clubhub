@@ -4,6 +4,8 @@
  * Authenticates user and issues JWT + refresh token
  */
 
+export const runtime = 'nodejs';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {

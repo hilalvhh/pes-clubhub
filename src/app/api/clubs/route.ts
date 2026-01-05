@@ -3,6 +3,8 @@
  * GET /api/clubs - List clubs in tournament
  */
 
+export const runtime = 'nodejs';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {

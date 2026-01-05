@@ -4,6 +4,8 @@
  * Creates new user account and sends OTP verification email
  */
 
+export const runtime = 'nodejs';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {

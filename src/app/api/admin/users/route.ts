@@ -3,6 +3,8 @@
  * GET /api/admin/users - List users with filtering
  */
 
+export const runtime = 'nodejs';
+
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import {
