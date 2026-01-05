@@ -1,20 +1,13 @@
-import { hash, verify } from '@node-rs/argon2';
-
-// Argon2 configuration (production-safe defaults)
-const ARGON2_OPTIONS = {
-  memoryCost: 19456, // 19 MB
-  timeCost: 2,
-  outputLen: 32,
-  parallelism: 1,
-};
+import { hash, compare } from 'bcryptjs';
 
 /**
- * Hash password using Argon2
+ * Hash password using bcryptjs
  * @param password - Plain text password
  * @returns Hashed password string
  */
 export async function hashPassword(password: string): Promise<string> {
-  return hash(password, ARGON2_OPTIONS);
+  // Use 10 rounds as a balanced default
+  return hash(password, 10);
 }
 
 /**
@@ -28,9 +21,9 @@ export async function verifyPassword(
   password: string
 ): Promise<boolean> {
   try {
-    return await verify(hash, password, ARGON2_OPTIONS);
+    return await compare(password, hash);
   } catch (error) {
-    // Invalid hash format or verification failed
+    // Verification failed
     return false;
   }
 }

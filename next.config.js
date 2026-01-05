@@ -28,18 +28,6 @@ const nextConfig = {
             },
         ];
     },
-
-    // Webpack configuration to handle native modules
-    webpack: (config, { isServer }) => {
-        if (isServer) {
-            // Exclude .node files from webpack processing on server
-            config.externals = config.externals || [];
-            config.externals.push({
-                '@node-rs/argon2': 'commonjs @node-rs/argon2',
-            });
-        }
-        return config;
-    },
 };
 
 module.exports = nextConfig;
