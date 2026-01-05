@@ -1,0 +1,336 @@
+// ClubHub - Prisma Schema for CockroachDB
+// This schema implements the complete database design for the eFootball tournament platform
+
+generator client {
+  provider = "prisma-client-js"
+  // Optimize for CockroachDB performance
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "cockroachdb"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserStatus {
+  ACTIVE
+  BANNED
+}
+
+// ============================================
+// GLOBAL SCOPE MODELS (Not Tournament-Scoped)
+// ============================================
+
+model User {
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  username      String     @unique @db.VarChar(50)
+  email         String     @unique @db.VarChar(255)
+  passwordHash  String     @map("password_hash") @db.VarChar(255) // Argon2 hashed
+  displayName   String?    @map("display_name") @db.VarChar(100)
+  emailVerified Boolean    @default(false) @map("email_verified")
+  status        UserStatus @default(ACTIVE)
+  bannedAt      DateTime?  @map("banned_at") @db.Timestamptz()
+  bannedBy      String?    @map("banned_by") @db.Uuid
+  createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz()
+  lastLoginAt   DateTime?  @map("last_login_at") @db.Timestamptz()
+
+  // Relations
+  ownerPermission       OwnerPermission?
+  emailVerifications    EmailVerification[]
+  adminRoles            Admin[]
+  ownedClubs            Club[]
+  initiatedTransactions Transaction[] @relation("InitiatedBy")
+  commandLogs           CommandLog[]
+  notifications         Notification[]
+  rateLimits            RateLimit[]
+  createdPlayers        PlayerCard[]
+  createdTournaments    Tournament[] @relation("CreatedBy")
+  grantedPermissions    OwnerPermission[] @relation("GrantedBy")
+  appointedAdmins       Admin[] @relation("AppointedBy")
+  bannedUsers           User[] @relation("BannedBy")
+  bannedByUser          User?  @relation("BannedBy", fields: [bannedBy], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("users")
+}
+
+model EmailVerification {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email      String    @db.VarChar(255)
+  otpCode    String    @map("otp_code") @db.VarChar(6)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz()
+  verifiedAt DateTime? @map("verified_at") @db.Timestamptz()
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+
+  user User? @relation(fields: [email], references: [email], onDelete: Cascade)
+
+  @@index([email, expiresAt])
+  @@index([expiresAt])
+  @@map("email_verifications")
+}
+
+model OwnerPermission {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @map("user_id") @db.Uuid
+  grantedAt DateTime @default(now()) @map("granted_at") @db.Timestamptz()
+  grantedBy String?  @map("granted_by") @db.Uuid
+
+  user        User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  grantedByUser User? @relation("GrantedBy", fields: [grantedBy], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("owner_permissions")
+}
+
+model GlobalLog {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actionType     String   @map("action_type") @db.VarChar(50) // TOURNAMENT_DELETED, TOURNAMENT_CREATED
+  performedBy    String?  @map("performed_by") @db.Uuid
+  tournamentId   String   @map("tournament_id") @db.Uuid // Orphaned reference after deletion
+  tournamentName String   @map("tournament_name") @db.VarChar(255)
+  metadata       Json?    // Full tournament snapshot
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  @@index([tournamentId])
+  @@index([createdAt(sort: Desc)])
+  @@index([actionType])
+  @@map("global_logs")
+}
+
+// ============================================
+// TOURNAMENT-SCOPED MODELS
+// ============================================
+
+model Tournament {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String    @map("tournament_name") @db.VarChar(255)
+  clubCount   Int       @map("club_count")
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz() // Soft delete
+
+  creator       User           @relation("CreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  
+  // Relations
+  clubs            Club[]
+  admins           Admin[]
+  balances         Balance[]
+  transactions     Transaction[]
+  dailyPayLimits   DailyPayLimit[]
+  players          PlayerCard[]
+  commandLogs      CommandLog[]
+  notifications    Notification[]
+  rateLimits       RateLimit[]
+  settings         TournamentSettings?
+
+  @@index([createdBy])
+  @@index([deletedAt])
+  @@map("tournaments")
+}
+
+model Club {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  clubName     String   @map("club_name") @db.VarChar(100)
+  clubNumber   Int      @map("club_number")
+  ownerUserId  String?  @map("owner_user_id") @db.Uuid
+  isAdminClub  Boolean  @default(false) @map("is_admin_club")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  owner      User?      @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+
+  // Relations
+  balance            Balance?
+  dailyPayLimit      DailyPayLimit?
+  players            PlayerCard[]
+  sentTransactions   Transaction[] @relation("FromClub")
+  receivedTransactions Transaction[] @relation("ToClub")
+  notifications      Notification[]
+
+  @@unique([tournamentId, clubNumber]) // Club numbers never reused
+  @@index([tournamentId])
+  @@index([ownerUserId])
+  @@map("clubs")
+}
+
+model Admin {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  appointedBy  String?  @map("appointed_by") @db.Uuid
+  appointedAt  DateTime @default(now()) @map("appointed_at") @db.Timestamptz()
+
+  tournament    Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appointedByUser User?    @relation("AppointedBy", fields: [appointedBy], references: [id], onDelete: SetNull)
+
+  @@unique([tournamentId, userId])
+  @@index([tournamentId])
+  @@index([userId])
+  @@index([tournamentId, userId])
+  @@map("admins")
+}
+
+model Balance {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clubId       String   @unique @map("club_id") @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  amount       Decimal  @default(0.00) @db.Decimal(15, 2)
+  version      Int      @default(0) // Optimistic locking
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  club       Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+  @@map("balances")
+}
+
+model Transaction {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId    String   @map("tournament_id") @db.Uuid
+  fromClubId      String   @map("from_club_id") @db.Uuid
+  toClubId        String   @map("to_club_id") @db.Uuid
+  amount          Decimal  @db.Decimal(15, 2)
+  initiatedBy     String   @map("initiated_by") @db.Uuid
+  transactionType String   @map("transaction_type") @db.VarChar(50)
+  status          String   @default("COMPLETED") @db.VarChar(20)
+  metadata        Json?
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  tournament  Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  fromClub    Club       @relation("FromClub", fields: [fromClubId], references: [id], onDelete: Cascade)
+  toClub      Club       @relation("ToClub", fields: [toClubId], references: [id], onDelete: Cascade)
+  initiator   User       @relation("InitiatedBy", fields: [initiatedBy], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, createdAt(sort: Desc)])
+  @@index([fromClubId, createdAt(sort: Desc)])
+  @@index([toClubId, createdAt(sort: Desc)])
+  @@index([transactionType])
+  @@map("transactions")
+}
+
+model DailyPayLimit {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  clubId        String   @unique @map("club_id") @db.Uuid
+  tournamentId  String   @map("tournament_id") @db.Uuid
+  dailyLimit    Decimal  @default(10000.00) @map("daily_limit") @db.Decimal(15, 2)
+  spentToday    Decimal  @default(0.00) @map("spent_today") @db.Decimal(15, 2)
+  lastResetDate DateTime @default(now()) @map("last_reset_date") @db.Date
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  club       Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([clubId])
+  @@index([lastResetDate])
+  @@map("daily_pay_limits")
+}
+
+model PlayerCard {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId String  @map("tournament_id") @db.Uuid
+  clubId      String   @map("club_id") @db.Uuid
+  playerName  String   @map("player_name") @db.VarChar(255)
+  position    String   @db.VarChar(10) // GK, DEF, MID, FWD
+  rating      Int
+  transferFee Decimal  @default(0.00) @map("transfer_fee") @db.Decimal(15, 2)
+  createdBy   String   @map("created_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  club       Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  creator    User       @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId])
+  @@index([clubId])
+  @@index([position])
+  @@index([rating(sort: Desc)])
+  @@map("player_cards")
+}
+
+model CommandLog {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId    String    @map("tournament_id") @db.Uuid
+  commandText     String    @map("command_text") @db.VarChar(500)
+  commandType     String    @map("command_type") @db.VarChar(50)
+  executedBy      String    @map("executed_by") @db.Uuid
+  targetEntityId  String?   @map("target_entity_id") @db.Uuid
+  targetEntityType String?  @map("target_entity_type") @db.VarChar(50)
+  status          String    @db.VarChar(20)
+  errorMessage    String?   @map("error_message") @db.Text
+  metadata        Json?
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  expiresAt       DateTime  @default(dbgenerated("(now() + '10 days'::interval)")) @map("expires_at") @db.Timestamptz()
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  executor   User       @relation(fields: [executedBy], references: [id], onDelete: SetNull)
+
+  @@index([tournamentId, createdAt(sort: Desc)])
+  @@index([executedBy, createdAt(sort: Desc)])
+  @@index([expiresAt])
+  @@index([commandType])
+  @@map("command_logs")
+}
+
+model Notification {
+  id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId     String    @map("tournament_id") @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  clubId           String?   @map("club_id") @db.Uuid
+  notificationType String    @map("notification_type") @db.VarChar(50)
+  title            String    @db.VarChar(255)
+  message          String    @db.Text
+  isRead           Boolean   @default(false) @map("is_read")
+  metadata         Json?
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  readAt           DateTime? @map("read_at") @db.Timestamptz()
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club       Club?      @relation(fields: [clubId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, isRead])
+  @@index([tournamentId, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model RateLimit {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  tournamentId String   @map("tournament_id") @db.Uuid
+  lastActionAt DateTime @map("last_action_at") @db.Timestamptz()
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, tournamentId])
+  @@map("rate_limits")
+}
+
+model TournamentSettings {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  tournamentId        String   @unique @map("tournament_id") @db.Uuid
+  dailyTransferLimit  Decimal  @default(10000.00) @map("daily_transfer_limit") @db.Decimal(15, 2)
+  initialClubBalance  Decimal  @default(10000.00) @map("initial_club_balance") @db.Decimal(15, 2)
+  maxSquadSize        Int      @default(25) @map("max_squad_size")
+  allowPlayerTrading  Boolean  @default(true) @map("allow_player_trading")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+
+  @@index([tournamentId])
+  @@map("tournament_settings")
+}

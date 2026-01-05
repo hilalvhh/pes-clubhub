@@ -1,0 +1,178 @@
+/**
+ * User Registration API
+ * POST /api/auth/register
+ * Creates new user account and sends OTP verification email
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import {
+    hashPassword,
+    generateOTP,
+    getOTPExpiry,
+    isValidUsername,
+    isValidEmail,
+    isValidPassword,
+} from '@/lib/auth';
+
+export async function POST(request: NextRequest) {
+    try {
+        const body = await request.json();
+        const { username, email, password } = body;
+
+        // ============================================
+        // Input Validation
+        // ============================================
+
+        if (!username || !email || !password) {
+            return NextResponse.json(
+                { error: 'Username, email, and password are required.' },
+                { status: 400 }
+            );
+        }
+
+        // Validate username format (no spaces, no special chars)
+        if (!isValidUsername(username)) {
+            return NextResponse.json(
+                {
+                    error:
+                        'Username must be 3-50 characters, alphanumeric and underscores only.',
+                },
+                { status: 400 }
+            );
+        }
+
+        // Validate email format
+        if (!isValidEmail(email)) {
+            return NextResponse.json(
+                { error: 'Invalid email format.' },
+                { status: 400 }
+            );
+        }
+
+        // Validate password strength
+        if (!isValidPassword(password)) {
+            return NextResponse.json(
+                { error: 'Password must be at least 8 characters long.' },
+                { status: 400 }
+            );
+        }
+
+        // ============================================
+        // Check for Existing User
+        // ============================================
+
+        const existingUser = await prisma.user.findFirst({
+            where: {
+                OR: [{ username }, { email }],
+            },
+        });
+
+        if (existingUser) {
+            if (existingUser.username === username) {
+                return NextResponse.json(
+                    { error: 'Username already taken.' },
+                    { status: 409 }
+                );
+            }
+            if (existingUser.email === email) {
+                return NextResponse.json(
+                    { error: 'Email already registered.' },
+                    { status: 409 }
+                );
+            }
+        }
+
+        // ============================================
+        // Hash Password
+        // ============================================
+
+        const passwordHash = await hashPassword(password);
+
+        // ============================================
+        // Create User and OTP in Transaction
+        // ============================================
+
+        const otpCode = generateOTP();
+        const expiresAt = getOTPExpiry();
+
+        const user = await prisma.$transaction(async (tx) => {
+            // Create user
+            const newUser = await tx.user.create({
+                data: {
+                    username,
+                    email,
+                    passwordHash,
+                    emailVerified: false,
+                },
+                select: {
+                    id: true,
+                    username: true,
+                    email: true,
+                },
+            });
+
+            // Create OTP verification
+            await tx.emailVerification.create({
+                data: {
+                    email: newUser.email,
+                    otpCode,
+                    expiresAt,
+                    attempts: 0,
+                },
+            });
+
+            return newUser;
+        });
+
+        // ============================================
+        // Send OTP Email
+        // ============================================
+
+        // TODO: Integrate with email service (SendGrid, AWS SES, etc.)
+        // For now, log to console (DEVELOPMENT ONLY)
+        if (process.env.NODE_ENV === 'development') {
+            console.log(`[OTP] Email: ${user.email} | Code: ${otpCode}`);
+        }
+
+        // In production, send actual email:
+        // await sendOTPEmail(user.email, otpCode);
+
+        // ============================================
+        // Return Success
+        // ============================================
+
+        return NextResponse.json(
+            {
+                success: true,
+                userId: user.id,
+                email: user.email,
+                message: 'Registration successful. OTP sent to your email.',
+            },
+            { status: 201 }
+        );
+    } catch (error: any) {
+        console.error('[Register Error]', error);
+
+        // Handle Prisma unique constraint violations
+        if (error.code === 'P2002') {
+            return NextResponse.json(
+                { error: 'Username or email already exists.' },
+                { status: 409 }
+            );
+        }
+
+        // Handle CockroachDB transaction retries
+        if (error.code === '40001' || error.code === 'P2034') {
+            return NextResponse.json(
+                { error: 'Operation conflict. Please try again.' },
+                { status: 409 }
+            );
+        }
+
+        return NextResponse.json(
+            { error: 'An error occurred during registration. Please try again.' },
+            { status: 500 }
+        );
+    }
+}
