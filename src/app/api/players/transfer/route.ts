@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
     errorResponse,
@@ -69,7 +70,7 @@ export async function POST(request: NextRequest) {
         // ============================================
 
         const [player, fromClub, toClub] = await Promise.all([
-            prisma.player.findUnique({
+            prisma.playerCard.findUnique({
                 where: { id: playerId },
                 select: {
                     id: true,
@@ -259,7 +260,7 @@ export async function POST(request: NextRequest) {
         // ============================================
 
         const result = await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Fetch tournament settings for maxSquadSize
                 const settings = await tx.tournamentSettings.findUnique({
                     where: { tournamentId: fromClub.tournamentId },
@@ -269,7 +270,7 @@ export async function POST(request: NextRequest) {
                 const maxSquadSize = settings?.maxSquadSize ?? 25;
 
                 // Count current squad size in destination club
-                const toClubSquadSize = await tx.player.count({
+                const toClubSquadSize = await tx.playerCard.count({
                     where: {
                         clubId: toClubId,
                         deletedAt: null,
@@ -383,7 +384,7 @@ export async function POST(request: NextRequest) {
                 }
 
                 // Transfer player
-                await tx.player.update({
+                await tx.playerCard.update({
                     where: { id: playerId },
                     data: {
                         clubId: toClubId,

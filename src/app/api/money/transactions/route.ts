@@ -108,7 +108,7 @@ export async function GET(request: NextRequest) {
                 select: { tournamentId: true },
             });
 
-            const adminTournamentIds = adminTournaments.map((a) => a.tournamentId);
+            const adminTournamentIds = adminTournaments.map((a: typeof adminTournaments[number]) => a.tournamentId);
 
             if (adminTournamentIds.length > 0) {
                 // User is admin in some tournaments - can see all clubs in those tournaments
@@ -120,15 +120,15 @@ export async function GET(request: NextRequest) {
                 });
 
                 accessibleClubIds = [
-                    ...ownedClubs.map((c) => c.id),
-                    ...adminClubs.map((c) => c.id),
+                    ...ownedClubs.map((c: typeof ownedClubs[number]) => c.id),
+                    ...adminClubs.map((c: typeof adminClubs[number]) => c.id),
                 ];
 
                 // Remove duplicates
-                accessibleClubIds = [...new Set(accessibleClubIds)];
+                accessibleClubIds = Array.from(new Set(accessibleClubIds));
             } else {
                 // Regular user - only their owned clubs
-                accessibleClubIds = ownedClubs.map((c) => c.id);
+                accessibleClubIds = ownedClubs.map((c: typeof ownedClubs[number]) => c.id);
             }
 
             // If user has no accessible clubs, return empty
@@ -242,7 +242,7 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedTransactions = transactions.map((tx) => {
+        const formattedTransactions = transactions.map((tx: typeof transactions[number]) => {
             // Determine type relative to queried club (if specified)
             let type: 'sent' | 'received';
             if (clubId) {

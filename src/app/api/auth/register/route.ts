@@ -8,6 +8,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { hashPassword } from '@/lib/password';
 import {
     generateOTP,
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
         const otpCode = generateOTP();
         const expiresAt = getOTPExpiry();
 
-        const user = await prisma.$transaction(async (tx) => {
+        const user = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
             // Create user
             const newUser = await tx.user.create({
                 data: {

@@ -53,7 +53,7 @@ export async function GET(
             select: {
                 id: true,
                 name: true,
-                clubsCount: true,
+                clubCount: true,
                 deletedAt: true,
             },
         });
@@ -94,7 +94,7 @@ export async function GET(
                 prisma.club.count({
                     where: { tournamentId },
                 }),
-                prisma.player.count({
+                prisma.playerCard.count({
                     where: {
                         tournamentId,
                         deletedAt: null,
@@ -110,7 +110,7 @@ export async function GET(
                         amount: true,
                     },
                 }),
-                prisma.player.aggregate({
+                prisma.playerCard.aggregate({
                     where: {
                         tournamentId,
                         deletedAt: null,

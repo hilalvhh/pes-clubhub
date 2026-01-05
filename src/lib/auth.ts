@@ -90,7 +90,7 @@ export async function verifyAccessToken(
 ): Promise<JWTPayload | null> {
   try {
     const { payload } = await jwtVerify(token, JWT_SECRET);
-    return payload as JWTPayload;
+    return payload as unknown as JWTPayload;
   } catch (error) {
     // Token expired, invalid signature, or malformed
     return null;
@@ -107,7 +107,7 @@ export async function verifyRefreshToken(
 ): Promise<RefreshTokenPayload | null> {
   try {
     const { payload } = await jwtVerify(token, REFRESH_SECRET);
-    return payload as RefreshTokenPayload;
+    return payload as unknown as RefreshTokenPayload;
   } catch (error) {
     return null;
   }
@@ -145,10 +145,10 @@ export function getOTPExpiry(): Date {
  */
 export function extractBearerToken(authHeader: string | null): string | null {
   if (!authHeader) return null;
-  
+
   const parts = authHeader.split(' ');
   if (parts.length !== 2 || parts[0] !== 'Bearer') return null;
-  
+
   return parts[1];
 }
 

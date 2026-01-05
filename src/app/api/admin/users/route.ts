@@ -83,7 +83,7 @@ export async function GET(request: NextRequest) {
                 select: { tournamentId: true },
             });
 
-            const tournamentIds = adminTournaments.map((a) => a.tournamentId);
+            const tournamentIds = adminTournaments.map((a: typeof adminTournaments[number]) => a.tournamentId);
 
             // Get users who are admins or own clubs in these tournaments
             const [adminUsers, clubOwners] = await Promise.all([
@@ -101,8 +101,8 @@ export async function GET(request: NextRequest) {
             ]);
 
             const userIds = new Set([
-                ...adminUsers.map((a) => a.userId),
-                ...clubOwners.map((c) => c.ownerUserId!),
+                ...adminUsers.map((a: typeof adminUsers[number]) => a.userId),
+                ...clubOwners.map((c: typeof clubOwners[number]) => c.ownerUserId!),
             ]);
 
             whereClause.id = { in: Array.from(userIds) };
@@ -139,7 +139,7 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedUsers = users.map((u) => ({
+        const formattedUsers = users.map((u: typeof users[number]) => ({
             user_id: u.id,
             username: u.username,
             email: u.email,

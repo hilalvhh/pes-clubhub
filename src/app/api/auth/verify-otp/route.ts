@@ -8,6 +8,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 
 export async function POST(request: NextRequest) {
     try {
@@ -95,7 +96,7 @@ export async function POST(request: NextRequest) {
         // Mark as Verified (Atomic Transaction)
         // ============================================
 
-        await prisma.$transaction(async (tx) => {
+        await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
             // Update verification record
             await tx.emailVerification.update({
                 where: { id: verification.id },

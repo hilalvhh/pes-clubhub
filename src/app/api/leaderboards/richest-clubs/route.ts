@@ -117,7 +117,7 @@ export async function GET(request: NextRequest) {
         // Format Response with Ranks
         // ============================================
 
-        const leaderboard = clubs.map((club, index) => ({
+        const leaderboard = clubs.map((club: typeof clubs[number], index: number) => ({
             rank: index + 1,
             club_id: club.id,
             club_name: club.clubName,

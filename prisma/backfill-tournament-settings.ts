@@ -37,7 +37,7 @@ async function backfillTournamentSettings() {
 
         // Filter tournaments without settings
         const tournamentsWithoutSettings = allTournaments.filter(
-            (t) => !t.settings
+            (t: typeof allTournaments[number]) => !t.settings
         );
 
         console.log(`Tournaments missing settings: ${tournamentsWithoutSettings.length}\n`);
@@ -51,7 +51,7 @@ async function backfillTournamentSettings() {
         }
 
         // Bulk create missing settings
-        const settingsToCreate = tournamentsWithoutSettings.map((tournament) => ({
+        const settingsToCreate = tournamentsWithoutSettings.map((tournament: typeof tournamentsWithoutSettings[number]) => ({
             tournamentId: tournament.id,
             dailyTransferLimit: 10000,
             initialClubBalance: 10000,

@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -80,7 +81,7 @@ export async function DELETE(
         // ============================================
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Soft delete tournament
                 await tx.tournament.update({
                     where: { id: tournamentId },
@@ -122,15 +123,14 @@ export async function DELETE(
                 });
 
                 // Combine and deduplicate user IDs
-                const affectedUserIds = [
-                    ...new Set([
-                        ...admins.map((a) => a.userId),
-                        ...clubOwners.map((c) => c.ownerUserId!).filter(Boolean),
-                    ]),
-                ];
+                const userIdSet = new Set([
+                    ...admins.map((a: typeof admins[number]) => a.userId),
+                    ...clubOwners.map((c: typeof clubOwners[number]) => c.ownerUserId!).filter(Boolean),
+                ]);
+                const affectedUserIds = Array.from(userIdSet);
 
                 // Create notifications for all affected users
-                const notifications = affectedUserIds.map((userId) => ({
+                const notifications = affectedUserIds.map((userId: string) => ({
                     tournamentId,
                     userId,
                     notificationType: 'TOURNAMENT_DELETED',

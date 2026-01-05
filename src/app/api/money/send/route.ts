@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
     errorResponse,
@@ -238,7 +239,7 @@ export async function POST(request: NextRequest) {
         // ============================================
 
         const result = await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Fetch tournament settings
                 const settings = await tx.tournamentSettings.findUnique({
                     where: { tournamentId: fromClub.tournamentId },

@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
             select: { id: true },
         });
 
-        const clubIds = userClubs.map((c) => c.id);
+        const clubIds = userClubs.map((c: typeof userClubs[number]) => c.id);
 
         if (clubIds.length === 0) {
             // User has no clubs

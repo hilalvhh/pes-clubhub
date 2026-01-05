@@ -87,7 +87,7 @@ export async function GET(request: NextRequest) {
         // Aggregate Squad Values per Club
         // ============================================
 
-        const squadStats = await prisma.player.groupBy({
+        const squadStats = await prisma.playerCard.groupBy({
             by: ['clubId'],
             where: {
                 tournamentId,
@@ -105,8 +105,8 @@ export async function GET(request: NextRequest) {
         });
 
         // Create map for quick lookup
-        const statsMap = new Map(
-            squadStats.map((s) => [
+        const statsMap = new Map<string | null, { totalValue: number; avgRating: number; playerCount: number }>(
+            squadStats.map((s: typeof squadStats[number]) => [
                 s.clubId,
                 {
                     totalValue: parseFloat((s._sum.transferFee || 0).toString()),
@@ -140,7 +140,7 @@ export async function GET(request: NextRequest) {
         // Combine and Rank
         // ============================================
 
-        const clubsWithStats = clubs.map((club) => {
+        const clubsWithStats = clubs.map((club: typeof clubs[number]) => {
             const stats = statsMap.get(club.id) || {
                 totalValue: 0,
                 avgRating: 0,
@@ -164,7 +164,7 @@ export async function GET(request: NextRequest) {
         });
 
         // Sort by squad value DESC, then club number ASC
-        clubsWithStats.sort((a, b) => {
+        clubsWithStats.sort((a: typeof clubsWithStats[number], b: typeof clubsWithStats[number]) => {
             if (b.total_squad_value !== a.total_squad_value) {
                 return b.total_squad_value - a.total_squad_value;
             }
@@ -172,7 +172,7 @@ export async function GET(request: NextRequest) {
         });
 
         // Take top N and add rank
-        const leaderboard = clubsWithStats.slice(0, limit).map((club, index) => ({
+        const leaderboard = clubsWithStats.slice(0, limit).map((club: typeof clubsWithStats[number], index: number) => ({
             rank: index + 1,
             ...club,
         }));

@@ -8,6 +8,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -153,7 +154,7 @@ export async function POST(request: NextRequest) {
         // ============================================
 
         const result = await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Create tournament
                 const tournament = await tx.tournament.create({
                     data: {
@@ -197,7 +198,7 @@ export async function POST(request: NextRequest) {
                 });
 
                 // Create balances for all clubs (use settings.initialClubBalance)
-                const balancesToCreate = createdClubs.map((club) => ({
+                const balancesToCreate = createdClubs.map((club: typeof createdClubs[number]) => ({
                     clubId: club.id,
                     tournamentId: club.tournamentId,
                     amount: finalSettings.initialClubBalance,
@@ -209,7 +210,7 @@ export async function POST(request: NextRequest) {
                 });
 
                 // Create daily pay limits for all clubs (use settings.dailyTransferLimit)
-                const limitsToCreate = createdClubs.map((club) => ({
+                const limitsToCreate = createdClubs.map((club: typeof createdClubs[number]) => ({
                     clubId: club.id,
                     tournamentId: club.tournamentId,
                     dailyLimit: finalSettings.dailyTransferLimit,
@@ -360,12 +361,12 @@ export async function GET(request: NextRequest) {
 
             // Combine tournament IDs
             const accessibleTournamentIds = [
-                ...userAdminTournaments.map((a) => a.tournamentId),
-                ...userClubTournaments.map((c) => c.tournamentId),
+                ...userAdminTournaments.map((a: typeof userAdminTournaments[number]) => a.tournamentId),
+                ...userClubTournaments.map((c: typeof userClubTournaments[number]) => c.tournamentId),
             ];
 
             // Remove duplicates
-            const uniqueTournamentIds = [...new Set(accessibleTournamentIds)];
+            const uniqueTournamentIds = Array.from(new Set(accessibleTournamentIds));
 
             if (uniqueTournamentIds.length === 0) {
                 // User has no tournament access
@@ -412,7 +413,7 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const tournamentsWithRole = await Promise.all(
-            tournaments.map(async (tournament) => {
+            tournaments.map(async (tournament: typeof tournaments[number]) => {
                 let userRole: 'owner' | 'admin' | 'member' = 'member';
 
                 if (user.isOwner) {

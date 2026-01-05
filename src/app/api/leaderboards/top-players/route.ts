@@ -102,7 +102,7 @@ export async function GET(request: NextRequest) {
                 ? [{ transferFee: 'desc' as const }, { rating: 'desc' as const }]
                 : [{ rating: 'desc' as const }, { transferFee: 'desc' as const }];
 
-        const players = await prisma.player.findMany({
+        const players = await prisma.playerCard.findMany({
             where: {
                 tournamentId,
                 deletedAt: null,
@@ -129,7 +129,7 @@ export async function GET(request: NextRequest) {
         // Format Response with Ranks
         // ============================================
 
-        const leaderboard = players.map((player, index) => ({
+        const leaderboard = players.map((player: typeof players[number], index: number) => ({
             rank: index + 1,
             player_id: player.id,
             player_name: player.playerName,

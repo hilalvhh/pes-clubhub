@@ -119,7 +119,7 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedClubs = clubs.map((club) => ({
+        const formattedClubs = clubs.map((club: typeof clubs[number]) => ({
             clubId: club.id,
             club_name: club.clubName,
             club_number: club.clubNumber,

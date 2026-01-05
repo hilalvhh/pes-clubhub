@@ -1,0 +1,45 @@
+﻿
+> clubhub@1.0.0 build
+> next build
+
+  Γû▓ Next.js 14.2.3
+  - Environments: .env
+
+   Creating an optimized production build ...
+ Γ£ô Compiled successfully
+   Linting and checking validity of types ...
+node.exe : Failed to compile.
+At C:\Program 
+Files\nodejs\npm.ps1:29 char:3
++   & $NODE_EXE $NPM_CLI_JS $args
++   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpe 
+   cified: (Failed to compile.:Stri  
+  ng) [], RemoteException
+    + FullyQualifiedErrorId : Native 
+   CommandError
+ 
+
+./src/app/api/admin/tournaments/[id]/
+settings/route.ts:371:20
+Type error: Parameter 'tx' 
+implicitly has an 'any' type.
+
+[0m [90m 369 |[39m[0m
+[0m [90m 370 |[39m         
+[36mawait[39m 
+prisma[33m.[39m$transaction([0m
+[0m[31m[1m>[22m[39m[90m 371 
+|[39m             [36masync[39m 
+(tx) [33m=>[39m {[0m
+[0m [90m     |[39m                
+    [31m[1m^[22m[39m[0m
+[0m [90m 372 |[39m                
+ [90m// Upsert tournament 
+settings[39m[0m
+[0m [90m 373 |[39m                
+ [36mawait[39m tx[33m.[39mtournam
+entSettings[33m.[39mupsert({[0m
+[0m [90m 374 |[39m                
+     where[33m:[39m { tournamentId 
+}[33m,[39m[0m

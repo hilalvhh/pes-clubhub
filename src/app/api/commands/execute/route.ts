@@ -7,6 +7,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
     errorResponse,
@@ -259,7 +260,7 @@ async function executeGrantAll(
     }
 
     // Validate all clubs have balances
-    const clubsWithoutBalance = clubs.filter((c) => !c.balance);
+    const clubsWithoutBalance = clubs.filter((c: typeof clubs[number]) => !c.balance);
     if (clubsWithoutBalance.length > 0) {
         return errorResponse(
             `${clubsWithoutBalance.length} club(s) have uninitialized balances.`,
@@ -269,7 +270,7 @@ async function executeGrantAll(
 
     // Execute grant in transaction
     await prisma.$transaction(
-        async (tx) => {
+        async (tx: Prisma.TransactionClient) => {
             for (const club of clubs) {
                 // Re-fetch balance for locking
                 const currentBalance = await tx.balance.findUnique({
@@ -386,7 +387,7 @@ async function executeResetDailyLimits(
     commandString: string
 ): Promise<NextResponse> {
     const result = await prisma.$transaction(
-        async (tx) => {
+        async (tx: Prisma.TransactionClient) => {
             // Reset all daily limits in tournament
             const updateResult = await tx.dailyPayLimit.updateMany({
                 where: { tournamentId },
@@ -456,7 +457,7 @@ async function executeCreatePlayers(
 
     // Execute bulk creation
     const result = await prisma.$transaction(
-        async (tx) => {
+        async (tx: Prisma.TransactionClient) => {
             // Fetch tournament settings for maxSquadSize
             const settings = await tx.tournamentSettings.findUnique({
                 where: { tournamentId },
@@ -471,7 +472,7 @@ async function executeCreatePlayers(
 
             for (const club of clubs) {
                 // Count current squad size
-                const currentSquadSize = await tx.player.count({
+                const currentSquadSize = await tx.playerCard.count({
                     where: {
                         clubId: club.id,
                         deletedAt: null,
@@ -509,7 +510,7 @@ async function executeCreatePlayers(
             }
 
             // Bulk create all players
-            const created = await tx.player.createMany({
+            const created = await tx.playerCard.createMany({
                 data: playersToCreate,
             });
 

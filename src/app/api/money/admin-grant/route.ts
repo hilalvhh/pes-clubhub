@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import { Decimal } from '@prisma/client/runtime/library';
 import {
     errorResponse,
@@ -208,7 +209,7 @@ async function handleSingleClubGrant(
 
     // Execute grant in transaction
     const result = await prisma.$transaction(
-        async (tx) => {
+        async (tx: Prisma.TransactionClient) => {
             // Re-fetch balance for locking
             const currentBalance = await tx.balance.findUnique({
                 where: { clubId },
@@ -387,7 +388,7 @@ async function handleTournamentGrant(
     }
 
     // Validate all clubs have balances
-    const clubsWithoutBalance = tournament.clubs.filter((c) => !c.balance);
+    const clubsWithoutBalance = tournament.clubs.filter((c: typeof tournament.clubs[number]) => !c.balance);
     if (clubsWithoutBalance.length > 0) {
         return errorResponse(
             `${clubsWithoutBalance.length} club(s) have uninitialized balances.`,
@@ -397,7 +398,7 @@ async function handleTournamentGrant(
 
     // Execute tournament-wide grant in transaction
     await prisma.$transaction(
-        async (tx) => {
+        async (tx: Prisma.TransactionClient) => {
             // Process each club
             for (const club of tournament.clubs) {
                 // Re-fetch balance for locking

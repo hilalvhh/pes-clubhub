@@ -110,13 +110,13 @@ export async function GET(
 
         const [playerCount, playerValues, highestPlayer, lowestPlayer, totalSpent] =
             await Promise.all([
-                prisma.player.count({
+                prisma.playerCard.count({
                     where: {
                         clubId,
                         deletedAt: null,
                     },
                 }),
-                prisma.player.aggregate({
+                prisma.playerCard.aggregate({
                     where: {
                         clubId,
                         deletedAt: null,
@@ -128,7 +128,7 @@ export async function GET(
                         transferFee: true,
                     },
                 }),
-                prisma.player.findFirst({
+                prisma.playerCard.findFirst({
                     where: {
                         clubId,
                         deletedAt: null,
@@ -143,7 +143,7 @@ export async function GET(
                         rating: true,
                     },
                 }),
-                prisma.player.findFirst({
+                prisma.playerCard.findFirst({
                     where: {
                         clubId,
                         deletedAt: null,

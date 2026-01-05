@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -139,7 +140,7 @@ export async function GET(request: NextRequest) {
         if (shouldMarkRead) {
             // Use transaction to fetch and mark as read atomically
             const result = await prisma.$transaction(
-                async (tx) => {
+                async (tx: Prisma.TransactionClient) => {
                     // Fetch notifications
                     const notifs = await tx.notification.findMany({
                         where: whereClause,
@@ -177,7 +178,7 @@ export async function GET(request: NextRequest) {
                     const count = await tx.notification.count({ where: whereClause });
 
                     // Mark fetched notifications as read (if they weren't already)
-                    const notifIds = notifs.filter((n) => !n.isRead).map((n) => n.id);
+                    const notifIds = notifs.filter((n: typeof notifs[number]) => !n.isRead).map((n: typeof notifs[number]) => n.id);
 
                     if (notifIds.length > 0) {
                         await tx.notification.updateMany({
@@ -243,7 +244,7 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedNotifications = notifications.map((n) => ({
+        const formattedNotifications = notifications.map((n: typeof notifications[number]) => ({
             notification_id: n.id,
             type: n.notificationType,
             title: n.title,

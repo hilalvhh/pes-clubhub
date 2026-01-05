@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
                 where: { deletedAt: null },
             }),
             prisma.club.count(),
-            prisma.player.count({
+            prisma.playerCard.count({
                 where: { deletedAt: null },
             }),
             prisma.transaction.count({

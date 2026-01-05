@@ -136,12 +136,12 @@ export async function GET(
                     email: club.owner.email,
                 }
                 : null,
-            balance: club.balance?.amount ?? 0,
+            balance: parseFloat((club.balance?.amount ?? 0).toString()),
             balance_updated_at: club.balance?.updatedAt,
             daily_pay_limit: {
-                limit: club.dailyPayLimit?.dailyLimit ?? 10000,
-                spent_today: club.dailyPayLimit?.spentToday ?? 0,
-                remaining: (club.dailyPayLimit?.dailyLimit ?? 10000) - (club.dailyPayLimit?.spentToday ?? 0),
+                limit: parseFloat((club.dailyPayLimit?.dailyLimit ?? 10000).toString()),
+                spent_today: parseFloat((club.dailyPayLimit?.spentToday ?? 0).toString()),
+                remaining: parseFloat((club.dailyPayLimit?.dailyLimit ?? 10000).toString()) - parseFloat((club.dailyPayLimit?.spentToday ?? 0).toString()),
                 last_reset: club.dailyPayLimit?.lastResetDate,
             },
             player_count: club._count.players,

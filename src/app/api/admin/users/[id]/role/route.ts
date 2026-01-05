@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -116,7 +117,7 @@ export async function PATCH(
 
         if (role === 'owner') {
             // Grant global owner permission
-            await prisma.$transaction(async (tx) => {
+            await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
                 // Check if already owner
                 if (!targetUser.ownerPermission) {
                     await tx.ownerPermission.create({
@@ -176,7 +177,7 @@ export async function PATCH(
                 return errorResponse('Cannot assign admin to deleted tournament.', 400);
             }
 
-            await prisma.$transaction(async (tx) => {
+            await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
                 // Check if already admin
                 const existingAdmin = await tx.admin.findUnique({
                     where: {
@@ -233,7 +234,7 @@ export async function PATCH(
 
             if (tournamentId) {
                 // Remove tournament admin role
-                await prisma.$transaction(async (tx) => {
+                await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
                     await tx.admin.deleteMany({
                         where: {
                             tournamentId,

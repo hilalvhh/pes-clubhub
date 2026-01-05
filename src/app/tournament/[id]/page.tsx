@@ -3,21 +3,21 @@
 import { useParams, useRouter, usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { 
-  Users, 
-  UserCircle, 
-  Trophy, 
-  Bell, 
-  Menu, 
-  X, 
-  Home, 
-  Settings, 
-  LogOut, 
-  ChevronRight,
-  TrendingUp,
-  Wallet,
-  Activity,
-  ArrowLeft
+import {
+    Users,
+    UserCircle,
+    Trophy,
+    Bell,
+    Menu,
+    X,
+    Home,
+    Settings,
+    LogOut,
+    ChevronRight,
+    TrendingUp,
+    Wallet,
+    Activity,
+    ArrowLeft
 } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/providers/auth-provider"
@@ -56,7 +56,7 @@ export default function TournamentDashboard() {
     const router = useRouter()
     const pathname = usePathname()
     const fetcher = useApi()
-    const { setAuth } = useAuth()
+    const { logout } = useAuth()
 
     const tournamentId = params.id as string
 
@@ -114,9 +114,8 @@ export default function TournamentDashboard() {
         }
     }, [tournamentId, fetcher, router])
 
-    const handleLogout = () => {
-        setAuth(null, null)
-        router.push("/login")
+    const handleLogout = async () => {
+        await logout()
     }
 
     if (loading) {
@@ -183,7 +182,7 @@ export default function TournamentDashboard() {
         <div className="flex flex-col min-h-screen bg-slate-50">
             {/* Drawer Overlay */}
             {isDrawerOpen && (
-                <div 
+                <div
                     className="fixed inset-0 bg-black/40 z-50 transition-opacity"
                     onClick={() => setIsDrawerOpen(false)}
                 />
@@ -201,7 +200,7 @@ export default function TournamentDashboard() {
 
                     <div className="flex-1 space-y-1">
                         {drawerItems.map((item) => (
-                            <Link 
+                            <Link
                                 key={item.label}
                                 href={item.href}
                                 className="flex items-center gap-4 px-4 py-3 text-slate-700 hover:bg-blue-50 hover:text-blue-600 rounded-xl transition-colors font-medium"
@@ -213,7 +212,7 @@ export default function TournamentDashboard() {
                         ))}
                     </div>
 
-                    <button 
+                    <button
                         onClick={handleLogout}
                         className="flex items-center gap-4 px-4 py-3 text-red-600 hover:bg-red-50 rounded-xl transition-colors font-medium mt-auto"
                     >
@@ -228,7 +227,7 @@ export default function TournamentDashboard() {
                 {/* Header */}
                 <header className="flex items-center justify-between mb-8 pt-2">
                     <div className="flex items-center gap-3">
-                        <button 
+                        <button
                             onClick={() => router.push("/tournaments")}
                             className="p-2 -ml-2 text-slate-600 hover:bg-white rounded-full transition-colors"
                         >
@@ -243,7 +242,7 @@ export default function TournamentDashboard() {
                             </p>
                         </div>
                     </div>
-                    <button 
+                    <button
                         onClick={() => setIsDrawerOpen(true)}
                         className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl shadow-sm active:scale-95 transition-transform"
                     >
@@ -299,7 +298,7 @@ export default function TournamentDashboard() {
                 {/* Leaderboard Snippets */}
                 <section className="space-y-4">
                     <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1">Highlights</h2>
-                    
+
                     {analytics.top_club_by_balance && (
                         <div className="card flex items-center justify-between group active:bg-slate-50 transition-colors">
                             <div className="flex items-center gap-4">

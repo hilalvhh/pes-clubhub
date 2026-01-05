@@ -94,7 +94,7 @@ export async function GET(request: NextRequest) {
                 select: { tournamentId: true },
             });
 
-            accessibleTournamentIds = adminTournaments.map((a) => a.tournamentId);
+            accessibleTournamentIds = adminTournaments.map((a: typeof adminTournaments[number]) => a.tournamentId);
 
             if (accessibleTournamentIds.length === 0) {
                 return successResponse({
@@ -168,7 +168,9 @@ export async function GET(request: NextRequest) {
                         select: {
                             id: true,
                             username: true,
-                            isOwner: true,
+                            ownerPermission: {
+                                select: { id: true },
+                            },
                         },
                     },
                     tournament: {
@@ -187,13 +189,13 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const formattedCommands = await Promise.all(
-            commands.map(async (cmd) => {
+            commands.map(async (cmd: typeof commands[number]) => {
                 // Determine executor role
                 let executorRole: 'owner' | 'admin' = 'admin';
 
-                if (cmd.executor.isOwner) {
+                if (cmd.executor?.ownerPermission) {
                     executorRole = 'owner';
-                } else {
+                } else if (cmd.executedBy) {
                     // Check if executor is admin in this tournament
                     const isAdmin = await prisma.admin.findFirst({
                         where: {
@@ -211,7 +213,7 @@ export async function GET(request: NextRequest) {
                     command_type: cmd.commandType,
                     executor: {
                         user_id: cmd.executedBy,
-                        username: cmd.executor.username,
+                        username: cmd.executor?.username ?? 'Deleted User',
                         role: executorRole,
                     },
                     tournament: {

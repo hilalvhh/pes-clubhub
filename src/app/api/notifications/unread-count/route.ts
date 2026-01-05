@@ -62,7 +62,7 @@ export async function GET(request: NextRequest) {
         });
 
         // Fetch tournament names
-        const tournamentIds = byTournament.map((t) => t.tournamentId);
+        const tournamentIds = byTournament.map((t: typeof byTournament[number]) => t.tournamentId);
         const tournaments = await prisma.tournament.findMany({
             where: {
                 id: { in: tournamentIds },
@@ -74,10 +74,10 @@ export async function GET(request: NextRequest) {
         });
 
         // Create tournament map
-        const tournamentMap = new Map(tournaments.map((t) => [t.id, t.name]));
+        const tournamentMap = new Map<string, string>(tournaments.map((t: typeof tournaments[number]) => [t.id, t.name]));
 
         // Format breakdown
-        const breakdown = byTournament.map((item) => ({
+        const breakdown = byTournament.map((item: typeof byTournament[number]) => ({
             tournament_id: item.tournamentId,
             tournament_name: tournamentMap.get(item.tournamentId) || 'Unknown',
             unread_count: item._count.id,

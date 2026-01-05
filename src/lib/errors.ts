@@ -4,7 +4,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { Prisma } from '@prisma/client';
+import { PrismaClientKnownRequestError, PrismaClientValidationError } from '@prisma/client/runtime/library';
 
 /**
  * Standard error response format
@@ -28,7 +28,7 @@ export function errorResponse(
  */
 export function handlePrismaError(error: any): NextResponse {
     // Prisma known errors
-    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error instanceof PrismaClientKnownRequestError) {
         switch (error.code) {
             case 'P2002': // Unique constraint violation
                 return errorResponse('This value already exists.', 409);
@@ -49,7 +49,7 @@ export function handlePrismaError(error: any): NextResponse {
     }
 
     // Prisma validation errors
-    if (error instanceof Prisma.PrismaClientValidationError) {
+    if (error instanceof PrismaClientValidationError) {
         return errorResponse('Invalid data provided.', 400);
     }
 

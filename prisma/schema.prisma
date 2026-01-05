@@ -27,10 +27,10 @@ enum UserStatus {
 
 model User {
   id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  username      String     @unique @db.VarChar(50)
-  email         String     @unique @db.VarChar(255)
-  passwordHash  String     @map("password_hash") @db.VarChar(255) // Argon2 hashed
-  displayName   String?    @map("display_name") @db.VarChar(100)
+  username      String     @unique
+  email         String     @unique
+  passwordHash  String     @map("password_hash") // Argon2 hashed
+  displayName   String?    @map("display_name")
   emailVerified Boolean    @default(false) @map("email_verified")
   status        UserStatus @default(ACTIVE)
   bannedAt      DateTime?  @map("banned_at") @db.Timestamptz()
@@ -61,8 +61,8 @@ model User {
 
 model EmailVerification {
   id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  email      String    @db.VarChar(255)
-  otpCode    String    @map("otp_code") @db.VarChar(6)
+  email      String
+  otpCode    String    @map("otp_code")
   expiresAt  DateTime  @map("expires_at") @db.Timestamptz()
   verifiedAt DateTime? @map("verified_at") @db.Timestamptz()
   attempts   Int       @default(0)
@@ -90,10 +90,10 @@ model OwnerPermission {
 
 model GlobalLog {
   id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  actionType     String   @map("action_type") @db.VarChar(50) // TOURNAMENT_DELETED, TOURNAMENT_CREATED
+  actionType     String   @map("action_type") // TOURNAMENT_DELETED, TOURNAMENT_CREATED
   performedBy    String?  @map("performed_by") @db.Uuid
   tournamentId   String   @map("tournament_id") @db.Uuid // Orphaned reference after deletion
-  tournamentName String   @map("tournament_name") @db.VarChar(255)
+  tournamentName String   @map("tournament_name")
   metadata       Json?    // Full tournament snapshot
   createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
@@ -109,14 +109,14 @@ model GlobalLog {
 
 model Tournament {
   id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name        String    @map("tournament_name") @db.VarChar(255)
+  name        String    @map("tournament_name")
   clubCount   Int       @map("club_count")
-  createdBy   String    @map("created_by") @db.Uuid
+  createdBy   String?    @map("created_by") @db.Uuid
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz() // Soft delete
 
-  creator       User           @relation("CreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
+  creator       User?           @relation("CreatedBy", fields: [createdBy], references: [id], onDelete: SetNull)
   
   // Relations
   clubs            Club[]
@@ -138,7 +138,7 @@ model Tournament {
 model Club {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tournamentId String   @map("tournament_id") @db.Uuid
-  clubName     String   @map("club_name") @db.VarChar(100)
+  clubName     String   @map("club_name")
   clubNumber   Int      @map("club_number")
   ownerUserId  String?  @map("owner_user_id") @db.Uuid
   isAdminClub  Boolean  @default(false) @map("is_admin_club")
@@ -201,16 +201,16 @@ model Transaction {
   fromClubId      String   @map("from_club_id") @db.Uuid
   toClubId        String   @map("to_club_id") @db.Uuid
   amount          Decimal  @db.Decimal(15, 2)
-  initiatedBy     String   @map("initiated_by") @db.Uuid
-  transactionType String   @map("transaction_type") @db.VarChar(50)
-  status          String   @default("COMPLETED") @db.VarChar(20)
+  initiatedBy     String?   @map("initiated_by") @db.Uuid
+  transactionType String   @map("transaction_type")
+  status          String   @default("COMPLETED")
   metadata        Json?
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
   tournament  Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   fromClub    Club       @relation("FromClub", fields: [fromClubId], references: [id], onDelete: Cascade)
   toClub      Club       @relation("ToClub", fields: [toClubId], references: [id], onDelete: Cascade)
-  initiator   User       @relation("InitiatedBy", fields: [initiatedBy], references: [id], onDelete: SetNull)
+  initiator   User?       @relation("InitiatedBy", fields: [initiatedBy], references: [id], onDelete: SetNull)
 
   @@index([tournamentId, createdAt(sort: Desc)])
   @@index([fromClubId, createdAt(sort: Desc)])
@@ -240,17 +240,18 @@ model PlayerCard {
   id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tournamentId String  @map("tournament_id") @db.Uuid
   clubId      String   @map("club_id") @db.Uuid
-  playerName  String   @map("player_name") @db.VarChar(255)
-  position    String   @db.VarChar(10) // GK, DEF, MID, FWD
+  playerName  String   @map("player_name")
+  position    String   // GK, DEF, MID, FWD
   rating      Int
   transferFee Decimal  @default(0.00) @map("transfer_fee") @db.Decimal(15, 2)
-  createdBy   String   @map("created_by") @db.Uuid
+  createdBy   String?   @map("created_by") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz()
 
   tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
   club       Club       @relation(fields: [clubId], references: [id], onDelete: Cascade)
-  creator    User       @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  creator    User?       @relation(fields: [createdBy], references: [id], onDelete: SetNull)
 
   @@index([tournamentId])
   @@index([clubId])
@@ -262,19 +263,19 @@ model PlayerCard {
 model CommandLog {
   id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   tournamentId    String    @map("tournament_id") @db.Uuid
-  commandText     String    @map("command_text") @db.VarChar(500)
-  commandType     String    @map("command_type") @db.VarChar(50)
-  executedBy      String    @map("executed_by") @db.Uuid
+  commandText     String    @map("command_text")
+  commandType     String    @map("command_type")
+  executedBy      String?    @map("executed_by") @db.Uuid
   targetEntityId  String?   @map("target_entity_id") @db.Uuid
-  targetEntityType String?  @map("target_entity_type") @db.VarChar(50)
-  status          String    @db.VarChar(20)
-  errorMessage    String?   @map("error_message") @db.Text
+  targetEntityType String?  @map("target_entity_type")
+  status          String
+  errorMessage    String?   @map("error_message")
   metadata        Json?
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz()
   expiresAt       DateTime  @default(dbgenerated("(now() + '10 days'::interval)")) @map("expires_at") @db.Timestamptz()
 
   tournament Tournament @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
-  executor   User       @relation(fields: [executedBy], references: [id], onDelete: SetNull)
+  executor   User?       @relation(fields: [executedBy], references: [id], onDelete: SetNull)
 
   @@index([tournamentId, createdAt(sort: Desc)])
   @@index([executedBy, createdAt(sort: Desc)])
@@ -288,9 +289,9 @@ model Notification {
   tournamentId     String    @map("tournament_id") @db.Uuid
   userId           String    @map("user_id") @db.Uuid
   clubId           String?   @map("club_id") @db.Uuid
-  notificationType String    @map("notification_type") @db.VarChar(50)
-  title            String    @db.VarChar(255)
-  message          String    @db.Text
+  notificationType String    @map("notification_type")
+  title            String
+  message          String
   isRead           Boolean   @default(false) @map("is_read")
   metadata         Json?
   createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz()

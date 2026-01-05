@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -170,7 +171,7 @@ async function handleAssign(request: NextRequest) {
         // ============================================
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Assign user to club
                 await tx.club.update({
                     where: { id: clubId },
@@ -362,7 +363,7 @@ async function handleUnassign(request: NextRequest) {
         const previousOwnerName = club.owner?.username;
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Remove user from club
                 await tx.club.update({
                     where: { id: clubId },

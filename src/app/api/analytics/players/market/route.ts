@@ -109,8 +109,8 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const [playerCount, priceStats, allPrices] = await Promise.all([
-            prisma.player.count({ where: whereClause }),
-            prisma.player.aggregate({
+            prisma.playerCard.count({ where: whereClause }),
+            prisma.playerCard.aggregate({
                 where: whereClause,
                 _avg: {
                     transferFee: true,
@@ -123,7 +123,7 @@ export async function GET(request: NextRequest) {
                 },
             }),
             // Fetch all prices for median calculation
-            prisma.player.findMany({
+            prisma.playerCard.findMany({
                 where: whereClause,
                 select: {
                     transferFee: true,

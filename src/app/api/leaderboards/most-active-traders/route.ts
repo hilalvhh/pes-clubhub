@@ -137,7 +137,7 @@ export async function GET(request: NextRequest) {
             { totalMoney: number; txCount: number; playerTxCount: number }
         > = new Map();
 
-        for (const [userId, clubIds] of clubIdsByUser.entries()) {
+        for (const [userId, clubIds] of Array.from(clubIdsByUser.entries())) {
             const whereClause: any = {
                 tournamentId,
                 status: 'COMPLETED',
@@ -188,7 +188,7 @@ export async function GET(request: NextRequest) {
             },
         });
 
-        const userMap = new Map(users.map((u) => [u.id, u.username]));
+        const userMap = new Map<string, string>(users.map((u: typeof users[number]) => [u.id, u.username]));
 
         // ============================================
         // Combine and Rank
@@ -205,7 +205,7 @@ export async function GET(request: NextRequest) {
         );
 
         // Sort by transaction count DESC, then money moved DESC
-        leaderboardData.sort((a, b) => {
+        leaderboardData.sort((a: typeof leaderboardData[number], b: typeof leaderboardData[number]) => {
             if (b.transaction_count !== a.transaction_count) {
                 return b.transaction_count - a.transaction_count;
             }
@@ -213,7 +213,7 @@ export async function GET(request: NextRequest) {
         });
 
         // Take top N and add rank
-        const leaderboard = leaderboardData.slice(0, limit).map((entry, index) => ({
+        const leaderboard = leaderboardData.slice(0, limit).map((entry: typeof leaderboardData[number], index: number) => ({
             rank: index + 1,
             ...entry,
         }));

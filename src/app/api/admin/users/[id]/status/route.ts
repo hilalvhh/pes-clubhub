@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { type Prisma, UserStatus } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -111,12 +112,12 @@ export async function PATCH(
         const actionType = isBanning ? 'BAN_USER' : 'UNBAN_USER';
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Update user status
                 await tx.user.update({
                     where: { id: targetUserId },
                     data: {
-                        status,
+                        status: status as UserStatus,
                         bannedAt: isBanning ? new Date() : null,
                         bannedBy: isBanning ? currentUser.userId : null,
                     },

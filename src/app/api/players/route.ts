@@ -8,6 +8,7 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -171,7 +172,7 @@ export async function POST(request: NextRequest) {
         // ============================================
 
         const result = await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Fetch tournament settings for maxSquadSize
                 const settings = await tx.tournamentSettings.findUnique({
                     where: { tournamentId },
@@ -181,7 +182,7 @@ export async function POST(request: NextRequest) {
                 const maxSquadSize = settings?.maxSquadSize ?? 25;
 
                 // Count current squad size
-                const currentSquadSize = await tx.player.count({
+                const currentSquadSize = await tx.playerCard.count({
                     where: {
                         clubId,
                         deletedAt: null,
@@ -196,7 +197,7 @@ export async function POST(request: NextRequest) {
                 }
 
                 // Create player
-                const player = await tx.player.create({
+                const player = await tx.playerCard.create({
                     data: {
                         tournamentId,
                         clubId,
@@ -397,7 +398,7 @@ export async function GET(request: NextRequest) {
                 select: { tournamentId: true },
             });
 
-            const adminTournamentIds = adminTournaments.map((a) => a.tournamentId);
+            const adminTournamentIds = adminTournaments.map((a: typeof adminTournaments[number]) => a.tournamentId);
 
             if (adminTournamentIds.length > 0) {
                 const adminClubs = await prisma.club.findMany({
@@ -409,14 +410,14 @@ export async function GET(request: NextRequest) {
                 });
 
                 accessibleClubIds = [
-                    ...ownedClubs.map((c) => c.id),
-                    ...adminClubs.map((c) => c.id),
+                    ...ownedClubs.map((c: typeof ownedClubs[number]) => c.id),
+                    ...adminClubs.map((c: typeof adminClubs[number]) => c.id),
                 ];
 
                 // Remove duplicates
-                accessibleClubIds = [...new Set(accessibleClubIds)];
+                accessibleClubIds = Array.from(new Set(accessibleClubIds));
             } else {
-                accessibleClubIds = ownedClubs.map((c) => c.id);
+                accessibleClubIds = ownedClubs.map((c: typeof ownedClubs[number]) => c.id);
             }
 
             if (accessibleClubIds.length === 0) {
@@ -478,7 +479,7 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const [players, total] = await Promise.all([
-            prisma.player.findMany({
+            prisma.playerCard.findMany({
                 where: whereClause,
                 skip,
                 take: limit,
@@ -500,14 +501,14 @@ export async function GET(request: NextRequest) {
                     },
                 },
             }),
-            prisma.player.count({ where: whereClause }),
+            prisma.playerCard.count({ where: whereClause }),
         ]);
 
         // ============================================
         // Format Response
         // ============================================
 
-        const formattedPlayers = players.map((p) => ({
+        const formattedPlayers = players.map((p: typeof players[number]) => ({
             player_id: p.id,
             player_name: p.playerName,
             position: p.position,

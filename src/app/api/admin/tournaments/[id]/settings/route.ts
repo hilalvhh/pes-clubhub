@@ -6,6 +6,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -368,7 +369,7 @@ export async function POST(
         // ============================================
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Upsert tournament settings
                 await tx.tournamentSettings.upsert({
                     where: { tournamentId },

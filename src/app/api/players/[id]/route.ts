@@ -5,6 +5,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import type { Prisma } from '@prisma/client';
 import {
     errorResponse,
     handlePrismaError,
@@ -48,7 +49,7 @@ export async function DELETE(
         // Fetch Player
         // ============================================
 
-        const player = await prisma.player.findUnique({
+        const player = await prisma.playerCard.findUnique({
             where: { id: playerId },
             select: {
                 id: true,
@@ -132,9 +133,9 @@ export async function DELETE(
         // ============================================
 
         await prisma.$transaction(
-            async (tx) => {
+            async (tx: Prisma.TransactionClient) => {
                 // Soft delete player
-                await tx.player.update({
+                await tx.playerCard.update({
                     where: { id: playerId },
                     data: {
                         deletedAt: new Date(),

@@ -116,7 +116,7 @@ export async function GET(request: NextRequest) {
                 select: { tournamentId: true },
             });
 
-            accessibleTournamentIds = adminRole.map((a) => a.tournamentId);
+            accessibleTournamentIds = adminRole.map((a: typeof adminRole[number]) => a.tournamentId);
 
             if (accessibleTournamentIds.length === 0) {
                 return successResponse({
@@ -213,13 +213,13 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedLogs = logs.map((log) => ({
+        const formattedLogs = logs.map((log: typeof logs[number]) => ({
             id: log.id,
             action: log.commandType,
             command: log.commandText,
             performed_by: {
                 user_id: log.executedBy,
-                username: log.executor.username,
+                username: log.executor?.username ?? 'Deleted User',
             },
             target_id: log.targetEntityId,
             target_type: log.targetEntityType,
