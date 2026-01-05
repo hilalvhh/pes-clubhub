@@ -21,6 +21,7 @@ import {
 } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/providers/auth-provider"
+import { BottomNav } from "@/components/bottom-nav"
 
 interface Tournament {
     tournament_id: string
@@ -333,25 +334,7 @@ export default function TournamentDashboard() {
                 </section>
             </div>
 
-            {/* Bottom Navigation */}
-            <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 px-6 py-3 z-40 max-w-md mx-auto shadow-[0_-4px_12px_rgba(0,0,0,0.03)]">
-                <div className="flex items-center justify-between">
-                    {navItems.map((item) => {
-                        const Icon = item.icon;
-                        const isActive = pathname === item.href;
-                        return (
-                            <Link 
-                                key={item.label}
-                                href={item.href}
-                                className={`flex flex-col items-center gap-1 transition-colors ${isActive ? 'text-blue-600' : 'text-slate-400'}`}
-                            >
-                                <Icon size={22} strokeWidth={isActive ? 2.5 : 2} />
-                                <span className="text-[10px] font-bold uppercase tracking-tighter">{item.label}</span>
-                            </Link>
-                        );
-                    })}
-                </div>
-            </nav>
+            <BottomNav />
         </div>
     )
 }
