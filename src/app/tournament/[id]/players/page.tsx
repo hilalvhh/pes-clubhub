@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
 import { ArrowLeft, UserCircle, Filter, X } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
+import Link from "next/link"
 
 interface Player {
     player_id: string
@@ -269,8 +270,8 @@ export default function PlayersPage() {
                                         key={pos}
                                         onClick={() => setSelectedPosition(selectedPosition === pos ? "" : pos)}
                                         className={`flex-1 py-2 rounded-lg font-medium transition-colors ${selectedPosition === pos
-                                                ? 'bg-blue-600 text-white'
-                                                : 'bg-slate-100 text-slate-700'
+                                            ? 'bg-blue-600 text-white'
+                                            : 'bg-slate-100 text-slate-700'
                                             }`}
                                     >
                                         {pos}
@@ -329,32 +330,34 @@ export default function PlayersPage() {
             {players.length > 0 && (
                 <div className="space-y-3">
                     {players.map((player) => (
-                        <div
+                        <Link
                             key={player.player_id}
-                            className="card active:bg-slate-50 transition-colors"
+                            href={`/tournament/${tournamentId}/players/${player.player_id}`}
                         >
-                            <div className="flex items-center justify-between">
-                                <div className="flex-1 min-w-0">
-                                    <p className="font-bold text-slate-900 truncate">
-                                        {player.player_name}
-                                    </p>
-                                    <div className="flex items-center gap-2 text-sm text-slate-500">
-                                        <span className="font-medium text-blue-600">{player.position}</span>
-                                        <span>•</span>
-                                        <span>Rating {player.rating}</span>
+                            <div className="card active:bg-slate-50 transition-colors">
+                                <div className="flex items-center justify-between">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="font-bold text-slate-900 truncate">
+                                            {player.player_name}
+                                        </p>
+                                        <div className="flex items-center gap-2 text-sm text-slate-500">
+                                            <span className="font-medium text-blue-600">{player.position}</span>
+                                            <span>•</span>
+                                            <span>Rating {player.rating}</span>
+                                        </div>
+                                        <p className="text-xs text-slate-400 mt-1">
+                                            {player.club.club_name} (#{player.club.club_number})
+                                        </p>
                                     </div>
-                                    <p className="text-xs text-slate-400 mt-1">
-                                        {player.club.club_name} (#{player.club.club_number})
-                                    </p>
-                                </div>
-                                <div className="text-right flex-shrink-0 ml-4">
-                                    <p className="text-xs text-slate-500">Fee</p>
-                                    <p className="font-bold text-slate-900">
-                                        {player.transfer_fee.toLocaleString()}
-                                    </p>
+                                    <div className="text-right flex-shrink-0 ml-4">
+                                        <p className="text-xs text-slate-500">Fee</p>
+                                        <p className="font-bold text-slate-900">
+                                            {player.transfer_fee.toLocaleString()}
+                                        </p>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
+                        </Link>
                     ))}
                 </div>
             )}
