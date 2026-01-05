@@ -9,7 +9,7 @@ import {
     errorResponse,
     successResponse,
 } from '@/lib/errors';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/admin/system/health

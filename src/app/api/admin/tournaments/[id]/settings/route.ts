@@ -15,7 +15,7 @@ import {
     parseRequestBody,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/admin/tournaments/:id/settings

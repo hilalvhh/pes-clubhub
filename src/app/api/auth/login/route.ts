@@ -8,8 +8,8 @@ export const runtime = 'nodejs';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { verifyPassword } from '@/lib/password';
 import {
-    verifyPassword,
     generateAccessToken,
     generateRefreshToken,
 } from '@/lib/auth';

@@ -11,7 +11,7 @@ import {
     successResponse,
 } from '@/lib/errors';
 import { validateUUID } from '@/lib/validation';
-import { requireOwnerRole } from '@/middleware/auth';
+import { requireOwnerRole } from '@/middleware/require-auth';
 
 // ============================================
 // DELETE /api/tournaments/:id - Soft Delete

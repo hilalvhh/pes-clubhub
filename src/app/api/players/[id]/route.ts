@@ -11,7 +11,7 @@ import {
     successResponse,
 } from '@/lib/errors';
 import { validateUUID } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // DELETE /api/players/:id - Delete Player

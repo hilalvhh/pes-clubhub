@@ -20,7 +20,7 @@ import {
     sanitizeString,
     getNumericQueryParam,
 } from '@/lib/validation';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // POST /api/tournaments - Create Tournament

@@ -16,7 +16,7 @@ import {
     getQueryParam,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/clubs - List Clubs in Tournament

@@ -16,7 +16,7 @@ import {
     validateRequiredFields,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // POST /api/players/transfer - Transfer Player

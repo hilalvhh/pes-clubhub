@@ -18,7 +18,7 @@ import {
     validateRequiredFields,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // Valid positions for player creation
 const POSITIONS = ['GK', 'DEF', 'MID', 'FWD'] as const;

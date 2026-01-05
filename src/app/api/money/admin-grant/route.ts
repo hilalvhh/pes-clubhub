@@ -17,7 +17,7 @@ import {
     validateUUID,
     sanitizeString,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // POST /api/money/admin-grant - Grant Money

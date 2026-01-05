@@ -11,7 +11,7 @@ import {
     successResponse,
 } from '@/lib/errors';
 import { getQueryParam, validateUUID } from '@/lib/validation';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/analytics/players/market

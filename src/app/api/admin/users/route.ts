@@ -16,7 +16,7 @@ import {
     getQueryParam,
     getNumericQueryParam,
 } from '@/lib/validation';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/admin/users - List Users

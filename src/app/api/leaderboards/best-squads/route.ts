@@ -11,7 +11,7 @@ import {
     successResponse,
 } from '@/lib/errors';
 import { getQueryParam, getNumericQueryParam, validateUUID } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // GET /api/leaderboards/best-squads

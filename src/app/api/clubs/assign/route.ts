@@ -16,7 +16,7 @@ import {
     validateRequiredFields,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // ============================================
 // POST /api/clubs/assign - Assign Club Ownership

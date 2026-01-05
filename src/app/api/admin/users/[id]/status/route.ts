@@ -15,7 +15,7 @@ import {
     validateRequiredFields,
     validateUUID,
 } from '@/lib/validation';
-import { requireAuth } from '@/middleware/auth';
+import { requireAuth } from '@/middleware/require-auth';
 
 // ============================================
 // PATCH /api/admin/users/:id/status

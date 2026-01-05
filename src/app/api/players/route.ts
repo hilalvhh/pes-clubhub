@@ -21,7 +21,7 @@ import {
     getQueryParam,
     getNumericQueryParam,
 } from '@/lib/validation';
-import { requireAuth, getTournamentPermissions } from '@/middleware/auth';
+import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
 
 // Valid positions enum
 const VALID_POSITIONS = ['GK', 'DEF', 'MID', 'FWD'] as const;
