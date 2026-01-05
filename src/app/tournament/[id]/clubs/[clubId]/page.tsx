@@ -293,10 +293,13 @@ export default function ClubDetailPage() {
 
                 {isClubOwner && (
                     <div className="mt-4 pt-4 border-t border-slate-100">
-                        <button className="btn-primary w-full flex items-center justify-center gap-2">
+                        <Link 
+                            href={`/tournament/${tournamentId}/clubs/${clubId}/send`}
+                            className="btn-primary w-full flex items-center justify-center gap-2"
+                        >
                             <Send size={16} />
                             Send Money
-                        </button>
+                        </Link>
                     </div>
                 )}
             </div>
@@ -325,7 +328,11 @@ export default function ClubDetailPage() {
                     <>
                         <div className="space-y-3">
                             {players.map(player => (
-                                <div key={player.player_id} className="card">
+                                <Link 
+                                    key={player.player_id} 
+                                    href={`/tournament/${tournamentId}/players/${player.player_id}`}
+                                    className="card block active:scale-[0.98] transition-all"
+                                >
                                     <div className="flex items-center justify-between">
                                         <div>
                                             <p className="font-bold text-slate-900">{player.player_name}</p>
@@ -340,7 +347,7 @@ export default function ClubDetailPage() {
                                             </p>
                                         </div>
                                     </div>
-                                </div>
+                                </Link>
                             ))}
                         </div>
 

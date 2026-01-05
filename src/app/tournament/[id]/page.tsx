@@ -62,6 +62,7 @@ export default function TournamentDashboard() {
 
     const [tournament, setTournament] = useState<Tournament | null>(null)
     const [analytics, setAnalytics] = useState<TournamentAnalytics | null>(null)
+    const [userClub, setUserClub] = useState<any>(null)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -72,9 +73,10 @@ export default function TournamentDashboard() {
                 setLoading(true)
                 setError(null)
 
-                const [tournamentRes, analyticsRes] = await Promise.all([
+                const [tournamentRes, analyticsRes, userRes] = await Promise.all([
                     fetcher(`/api/tournaments/${tournamentId}`),
-                    fetcher(`/api/analytics/tournaments/${tournamentId}`)
+                    fetcher(`/api/analytics/tournaments/${tournamentId}`),
+                    fetcher(`/api/analytics/users/me/finance?tournament_id=${tournamentId}`)
                 ])
 
                 if (tournamentRes.status === 401) {
@@ -99,9 +101,11 @@ export default function TournamentDashboard() {
 
                 const tournamentData = await tournamentRes.json()
                 const analyticsData = await analyticsRes.json()
+                const userData = userRes.ok ? await userRes.json() : null
 
                 setTournament(tournamentData)
                 setAnalytics(analyticsData)
+                setUserClub(userData?.club || null)
             } catch (err) {
                 setError("Failed to load")
             } finally {
@@ -294,6 +298,29 @@ export default function TournamentDashboard() {
                         </div>
                     </div>
                 </section>
+
+                {/* Your Club Quick Link */}
+                {userClub && (
+                    <section className="mb-6">
+                        <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1 mb-3">Your Management</h2>
+                        <Link
+                            href={`/tournament/${tournamentId}/clubs/${userClub.club_id}`}
+                            className="card flex items-center justify-between bg-blue-600 text-white border-none shadow-lg shadow-blue-100 active:scale-[0.98] transition-all"
+                        >
+                            <div className="flex items-center gap-4">
+                                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white font-bold">
+                                    {userClub.club_number}
+                                </div>
+                                <div>
+                                    <p className="text-[10px] font-bold text-blue-100 uppercase">Your Club</p>
+                                    <p className="font-bold text-lg">{userClub.club_name}</p>
+                                    <p className="text-xs text-blue-100">Manage squad & finances</p>
+                                </div>
+                            </div>
+                            <ChevronRight size={20} className="text-blue-200" />
+                        </Link>
+                    </section>
+                )}
 
                 {/* Leaderboard Snippets */}
                 <section className="space-y-4">

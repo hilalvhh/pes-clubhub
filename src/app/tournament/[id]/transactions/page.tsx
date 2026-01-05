@@ -51,10 +51,11 @@ export default function TransactionsPage() {
     const [error, setError] = useState<string | null>(null)
 
     const [currentPage, setCurrentPage] = useState(1)
+    const [filterType, setFilterType] = useState<string>("")
 
     useEffect(() => {
         loadTransactions(1, true)
-    }, [tournamentId])
+    }, [tournamentId, filterType])
 
     async function loadTransactions(page: number, reset: boolean) {
         try {
@@ -65,8 +66,15 @@ export default function TransactionsPage() {
                 setLoadingMore(true)
             }
 
+            const queryParams = new URLSearchParams({
+                tournament_id: tournamentId,
+                page: page.toString(),
+                limit: '20'
+            })
+            if (filterType) queryParams.append('type', filterType)
+
             const response = await fetcher(
-                `/api/money/transactions?tournament_id=${tournamentId}&page=${page}&limit=20`
+                `/api/money/transactions?${queryParams.toString()}`
             )
 
             if (response.status === 401) {
@@ -180,6 +188,28 @@ export default function TransactionsPage() {
                     </p>
                 </div>
             </header>
+
+            {/* Filter Tabs */}
+            <div className="flex gap-2 mb-6 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar">
+                {[
+                    { label: 'All', value: '' },
+                    { label: 'Transfers', value: 'USER_TRANSFER' },
+                    { label: 'Players', value: 'PLAYER_TRANSFER' },
+                    { label: 'Grants', value: 'ADMIN_GRANT' }
+                ].map((t) => (
+                    <button
+                        key={t.label}
+                        onClick={() => setFilterType(t.value)}
+                        className={`px-4 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap ${
+                            filterType === t.value
+                                ? "bg-slate-900 text-white shadow-lg shadow-slate-200"
+                                : "bg-white text-slate-500 border border-slate-100"
+                        }`}
+                    >
+                        {t.label}
+                    </button>
+                ))}
+            </div>
 
             {/* Empty State */}
             {transactions.length === 0 && (

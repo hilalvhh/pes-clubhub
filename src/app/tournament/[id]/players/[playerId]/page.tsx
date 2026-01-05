@@ -180,18 +180,24 @@ export default function PlayerDetailPage() {
             </div>
 
             {/* Club Info Card */}
-            <div className="card">
-                <div className="flex items-center gap-3 mb-3">
-                    <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600">
-                        <Shield size={20} />
+            <Link 
+                href={`/tournament/${tournamentId}/clubs/${player.club.club_id}`}
+                className="card block active:scale-[0.98] transition-all"
+            >
+                <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600">
+                            <Shield size={20} />
+                        </div>
+                        <div>
+                            <p className="text-xs text-slate-500">Current Club</p>
+                            <p className="text-lg font-bold text-slate-900">{player.club.club_name}</p>
+                            <p className="text-sm text-slate-500">Club #{player.club.club_number}</p>
+                        </div>
                     </div>
-                    <h3 className="font-bold text-slate-900">Current Club</h3>
+                    <ChevronRight size={20} className="text-slate-300" />
                 </div>
-                <div className="pl-13">
-                    <p className="text-lg font-bold text-slate-900">{player.club.club_name}</p>
-                    <p className="text-sm text-slate-500">Club #{player.club.club_number}</p>
-                </div>
-            </div>
+            </Link>
 
             {/* Created Date (optional) */}
             {player.created_at && (
