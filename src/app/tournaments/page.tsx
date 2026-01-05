@@ -3,8 +3,11 @@
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useApi } from "@/hooks/use-api"
+import { useAuth } from "@/providers/auth-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
+import { Plus } from "lucide-react"
+import Link from "next/link"
 
 interface Tournament {
   id: string
@@ -19,6 +22,7 @@ export default function TournamentsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const api = useApi()
+  const { user } = useAuth()
 
   useEffect(() => {
     const fetchTournaments = async () => {
@@ -60,9 +64,19 @@ export default function TournamentsPage() {
 
   return (
     <div className="mobile-container p-4">
-      <header className="mb-6 px-1">
-        <h1 className="text-2xl font-bold">Tournaments</h1>
-        <p className="text-gray-500 text-sm">Select a tournament to continue</p>
+      <header className="mb-6 px-1 flex justify-between items-center">
+        <div>
+          <h1 className="text-2xl font-bold">Tournaments</h1>
+          <p className="text-gray-500 text-sm">Select a tournament to continue</p>
+        </div>
+        {user?.isOwner && (
+          <Link 
+            href="/tournaments/create"
+            className="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg active:scale-95 transition-all"
+          >
+            <Plus size={24} />
+          </Link>
+        )}
       </header>
 
       {tournaments.length === 0 ? (
