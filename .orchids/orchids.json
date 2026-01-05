@@ -3,7 +3,7 @@
   "createdAt": 1767593748321,
   "version": "1.0",
   "startupCommands": [
-    "npm install && npx next dev"
+    "npm install; npx next dev"
   ],
   "templateId": "nextjs"
 }
