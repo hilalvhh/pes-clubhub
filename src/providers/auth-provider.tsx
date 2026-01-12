@@ -48,7 +48,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const res = await fetch("/api/auth/refresh", { method: "POST" })
       if (res.ok) {
         const data = await res.json()
-        setAuth(data.user, data.accessToken)
+        
+        // If user is missing in refresh response, try to reconstruct it from JWT
+        let userData = data.user
+        if (!userData && data.accessToken) {
+          try {
+            const payload = JSON.parse(atob(data.accessToken.split('.')[1]))
+            userData = {
+              userId: payload.userId,
+              email: payload.email,
+              isOwner: !!payload.isOwner,
+              username: payload.email.split('@')[0] // Fallback username
+            }
+          } catch (e) {
+            console.error("Failed to parse JWT", e)
+          }
+        }
+        
+        if (userData) {
+          setAuth(userData, data.accessToken)
+        } else {
+          setAuth(data.user, data.accessToken)
+        }
         return data.accessToken
       }
       throw new Error("Refresh failed")
