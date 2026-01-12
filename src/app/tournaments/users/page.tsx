@@ -50,6 +50,29 @@ export default function UserManagementPage() {
         fetchUsers()
     }, [api, currentUser, router])
 
+    const handlePromoteToOwner = async (userId: string, username: string) => {
+        if (!confirm(`Are you sure you want to promote "${username}" to Owner? Owners have full control over the entire system. This action cannot be easily undone.`)) {
+            return
+        }
+
+        try {
+            const res = await api(`/api/admin/users/${userId}/role`, {
+                method: "PATCH",
+                body: JSON.stringify({ role: "owner" })
+            })
+
+            if (res.ok) {
+                setUsers(prev => prev.map(u => u.id === userId ? { ...u, isOwner: true } : u))
+                alert(`${username} has been promoted to Owner successfully.`)
+            } else {
+                const data = await res.json()
+                alert(data.error || "Failed to promote user")
+            }
+        } catch (error) {
+            alert("An error occurred while promoting the user")
+        }
+    }
+
     const handleDeleteUser = async (userId: string, username: string) => {
         if (!confirm(`Are you sure you want to delete user "${username}"? This will unassign them from all clubs and remove all their permissions. This action cannot be undone.`)) {
             return
@@ -141,14 +164,26 @@ export default function UserManagementPage() {
                                         </p>
                                     </div>
                                 </div>
-                                {!u.isOwner && u.id !== currentUser?.userId && (
-                                    <button
-                                        onClick={() => handleDeleteUser(u.id, u.username)}
-                                        className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                                    >
-                                        <Trash2 size={20} />
-                                    </button>
-                                )}
+                                    <div className="flex items-center gap-1">
+                                        {!u.isOwner && (
+                                            <button
+                                                onClick={() => handlePromoteToOwner(u.id, u.username)}
+                                                className="p-2 text-slate-300 hover:text-amber-500 hover:bg-amber-50 rounded-lg transition-colors"
+                                                title="Promote to Owner"
+                                            >
+                                                <Crown size={20} />
+                                            </button>
+                                        )}
+                                        {u.id !== currentUser?.userId && (
+                                            <button
+                                                onClick={() => handleDeleteUser(u.id, u.username)}
+                                                className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                                                title="Delete User"
+                                            >
+                                                <Trash2 size={20} />
+                                            </button>
+                                        )}
+                                    </div>
                             </div>
 
                             <div className="grid grid-cols-2 gap-3">
