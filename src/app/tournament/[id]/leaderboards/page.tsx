@@ -10,32 +10,40 @@ type LeaderboardTab = 'clubs' | 'squads' | 'traders' | 'players'
 
 interface RichestClub {
     rank: number
-    club: {
+    club?: {
         club_id: string
         club_name: string
         club_number: number
     }
+    club_id?: string
+    club_name?: string
+    club_number?: number
     owner: {
         user_id: string
         username: string
     } | null
-    balance: number
+    balance?: number
+    current_balance?: number
 }
 
 interface BestSquad {
     rank: number
-    club: {
+    club?: {
         club_id: string
         club_name: string
         club_number: number
     }
+    club_id?: string
+    club_name?: string
+    club_number?: number
     owner: {
         user_id: string
         username: string
     } | null
     total_players: number
     total_squad_value: number
-    average_rating: number
+    average_rating?: number
+    average_player_rating?: number
 }
 
 interface ActiveTrader {
@@ -384,15 +392,15 @@ export default function LeaderboardsPage() {
                     {!clubsError && clubsData.length > 0 && (
                         <>
                             <div className="space-y-3">
-                                {clubsData.map(item => (
-                                    <div key={item.club.club_id} className="card">
+                                {clubsData.map((item, index) => (
+                                    <div key={item.club?.club_id || item.club_id || `club-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.club.club_name}
+                                                    {item.club?.club_name || item.club_name || 'Unknown Club'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
                                                     {item.owner ? `Owner: ${item.owner.username}` : 'No owner'}
@@ -400,7 +408,7 @@ export default function LeaderboardsPage() {
                                             </div>
                                             <div className="text-right flex-shrink-0">
                                                 <p className="text-lg font-bold text-emerald-600">
-                                                    {item.balance.toLocaleString()}
+                                                    {(item.balance ?? item.current_balance ?? 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-xs text-slate-400">CR</p>
                                             </div>
@@ -450,23 +458,23 @@ export default function LeaderboardsPage() {
                     {!squadsError && squadsData.length > 0 && (
                         <>
                             <div className="space-y-3">
-                                {squadsData.map(item => (
-                                    <div key={item.club.club_id} className="card">
+                                {squadsData.map((item, index) => (
+                                    <div key={item.club?.club_id || item.club_id || `squad-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.club.club_name}
+                                                    {item.club?.club_name || item.club_name || 'Unknown Club'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
-                                                    {item.total_players} players • Avg rating: {item.average_rating.toFixed(1)}
+                                                    {item.total_players || 0} players • Avg rating: {(item.average_rating ?? item.average_player_rating ?? 0).toFixed(1)}
                                                 </p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
                                                 <p className="text-lg font-bold text-blue-600">
-                                                    {item.total_squad_value.toLocaleString()}
+                                                    {(item.total_squad_value || 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-xs text-slate-400">Value</p>
                                             </div>
@@ -516,23 +524,23 @@ export default function LeaderboardsPage() {
                     {!tradersError && tradersData.length > 0 && (
                         <>
                             <div className="space-y-3">
-                                {tradersData.map(item => (
-                                    <div key={item.user.user_id} className="card">
+                                {tradersData.map((item, index) => (
+                                    <div key={item.user?.user_id || `trader-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.user.username}
+                                                    {item.user?.username || 'Unknown Trader'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
-                                                    {item.transaction_count} transactions • {item.player_transfers} transfers
+                                                    {item.transaction_count || 0} transactions • {item.player_transfers || 0} transfers
                                                 </p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
                                                 <p className="text-lg font-bold text-purple-600">
-                                                    {item.total_money_moved.toLocaleString()}
+                                                    {(item.total_money_moved || 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-xs text-slate-400">Moved</p>
                                             </div>
@@ -582,23 +590,23 @@ export default function LeaderboardsPage() {
                     {!playersError && playersData.length > 0 && (
                         <>
                             <div className="space-y-3">
-                                {playersData.map(item => (
-                                    <div key={item.player.player_id} className="card">
+                                {playersData.map((item, index) => (
+                                    <div key={item.player?.player_id || `player-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.player.player_name}
+                                                    {item.player?.player_name || 'Unknown Player'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
-                                                    {item.player.position} • {item.club ? `${item.club.club_name}` : 'Free agent'}
+                                                    {item.player?.position || 'N/A'} • {item.club ? `${item.club.club_name}` : 'Free agent'}
                                                 </p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
                                                 <p className="text-lg font-bold text-amber-600">
-                                                    {item.rating}
+                                                    {item.rating || 0}
                                                 </p>
                                                 <p className="text-xs text-slate-400">Rating</p>
                                             </div>

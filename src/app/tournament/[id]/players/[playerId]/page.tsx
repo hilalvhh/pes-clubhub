@@ -242,23 +242,37 @@ export default function PlayerDetailPage() {
             </div>
 
             {/* Club Info Card */}
-            <Link
-                href={`/tournament/${tournamentId}/clubs/${player.club.club_id}`}
-                className="card block active:scale-[0.98] transition-all mb-6"
-            >
-                <div className="flex items-center justify-between">
+            {player.club ? (
+                <Link
+                    href={`/tournament/${tournamentId}/clubs/${player.club.club_id}`}
+                    className="card block active:scale-[0.98] transition-all mb-6"
+                >
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-4">
+                            <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold">
+                                {player.club.club_number}
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Club</p>
+                                <p className="text-lg font-bold text-slate-900">{player.club.club_name}</p>
+                            </div>
+                        </div>
+                        <ChevronRight size={20} className="text-slate-300" />
+                    </div>
+                </Link>
+            ) : (
+                <div className="card mb-6 bg-slate-50 border-dashed">
                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold">
-                            {player.club.club_number}
+                        <div className="w-12 h-12 bg-slate-200 rounded-xl flex items-center justify-center text-slate-400 font-bold">
+                            ?
                         </div>
                         <div>
                             <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Club</p>
-                            <p className="text-lg font-bold text-slate-900">{player.club.club_name}</p>
+                            <p className="text-lg font-bold text-slate-400 italic">Free Agent</p>
                         </div>
                     </div>
-                    <ChevronRight size={20} className="text-slate-300" />
                 </div>
-            </Link>
+            )}
 
             {/* Admin Actions */}
             {isAdmin && (

@@ -260,7 +260,7 @@ export default function TransactionsPage() {
                                         </div>
 
                                         <div className="flex items-center gap-3 text-xs text-slate-400">
-                                            <span>by {tx.initiated_by.username}</span>
+                                            <span>by {tx.initiated_by?.username || 'Unknown'}</span>
                                             <span>•</span>
                                             <span>{new Date(tx.created_at).toLocaleDateString()}</span>
                                         </div>

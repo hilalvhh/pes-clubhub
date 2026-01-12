@@ -423,7 +423,7 @@ export default function ClubDetailPage() {
                                     {tx.from_club?.club_name || "System"} → {tx.to_club?.club_name || "System"}
                                 </p>
                                 <p className="text-xs text-slate-400 mt-1">
-                                    by {tx.initiated_by.username}
+                                    by {tx.initiated_by?.username || 'Unknown'}
                                 </p>
                             </div>
                         ))}
