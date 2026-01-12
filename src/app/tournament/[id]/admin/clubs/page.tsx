@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserPlus, UserMinus } from "lucide-react"
+import { ArrowLeft, UserPlus, UserMinus, X, AlertTriangle } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 
 interface Club {
@@ -34,6 +34,11 @@ export default function ClubAssignmentPage() {
     const [users, setUsers] = useState<User[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+
+    // Unassign modal states
+    const [showUnassignModal, setShowUnassignModal] = useState(false)
+    const [isUnassigning, setIsUnassigning] = useState(false)
+    const [selectedClubId, setSelectedClubId] = useState<string | null>(null)
 
     useEffect(() => {
         loadData()
@@ -92,19 +97,56 @@ export default function ClubAssignmentPage() {
         }
     }
 
-    async function handleUnassign(clubId: string) {
+    async function handleUnassign() {
+        if (!selectedClubId) return
+
         try {
+            setIsUnassigning(true)
             const response = await fetcher("/api/clubs/unassign", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ club_id: clubId })
+                body: JSON.stringify({ club_id: selectedClubId })
             })
 
-            if (response.ok) {
-                loadData()
+            // Handle specific status codes
+            if (response.status === 401) {
+                router.push("/login")
+                return
             }
+
+            if (response.status === 403) {
+                setError("Access denied")
+                setShowUnassignModal(false)
+                return
+            }
+
+            if (response.status === 404) {
+                setError("Not found")
+                setShowUnassignModal(false)
+                return
+            }
+
+            if (response.status === 400 || response.status === 409) {
+                setError("Invalid request")
+                setShowUnassignModal(false)
+                return
+            }
+
+            if (!response.ok) {
+                setError("Failed to load")
+                setShowUnassignModal(false)
+                return
+            }
+
+            // Success: close modal and refresh data
+            setShowUnassignModal(false)
+            setSelectedClubId(null)
+            loadData()
         } catch (err) {
-            // Silent fail
+            setError("Failed to load")
+            setShowUnassignModal(false)
+        } finally {
+            setIsUnassigning(false)
         }
     }
 
@@ -172,7 +214,10 @@ export default function ClubAssignmentPage() {
 
                         {club.owner ? (
                             <button
-                                onClick={() => handleUnassign(club.club_id)}
+                                onClick={() => {
+                                    setSelectedClubId(club.club_id)
+                                    setShowUnassignModal(true)
+                                }}
                                 className="w-full px-3 py-2 text-sm bg-red-50 text-red-600 rounded-lg hover:bg-red-100 flex items-center justify-center gap-2"
                             >
                                 <UserMinus size={16} />
@@ -200,6 +245,55 @@ export default function ClubAssignmentPage() {
                     </div>
                 ))}
             </div>
+
+            {/* Unassign Modal */}
+            {showUnassignModal && selectedClubId && (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+                    <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-in slide-in-from-bottom duration-300">
+                        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
+                            <h2 className="text-xl font-bold text-slate-900">Unassign Owner</h2>
+                            <button
+                                onClick={() => setShowUnassignModal(false)}
+                                disabled={isUnassigning}
+                                className="p-2 hover:bg-slate-50 rounded-full transition-colors disabled:opacity-50"
+                            >
+                                <X size={20} className="text-slate-400" />
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-6">
+                            <div className="text-center">
+                                <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                    <AlertTriangle size={32} />
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-900 mb-2">Unassign Owner?</h3>
+                                <p className="text-slate-500">
+                                    Are you sure you want to unassign the owner? This action will remove the current owner from{" "}
+                                    <span className="font-bold text-slate-900">
+                                        {clubs.find(c => c.club_id === selectedClubId)?.club_name}
+                                    </span>.
+                                </p>
+                            </div>
+
+                            <div className="flex flex-col gap-3">
+                                <button
+                                    onClick={handleUnassign}
+                                    disabled={isUnassigning}
+                                    className="w-full py-4 bg-red-600 text-white font-bold rounded-2xl shadow-lg shadow-red-100 active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    {isUnassigning ? "Processing..." : "Yes, Unassign Owner"}
+                                </button>
+                                <button
+                                    onClick={() => setShowUnassignModal(false)}
+                                    disabled={isUnassigning}
+                                    className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <BottomNav />
         </div>
