@@ -3,8 +3,7 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserPlus, UserMinus, X, AlertTriangle } from "lucide-react"
-import { BottomNav } from "@/components/bottom-nav"
+import { ArrowLeft, UserPlus, UserMinus, X, AlertTriangle, Edit2, Save } from "lucide-react"
 
 interface Club {
     club_id: string
@@ -39,6 +38,12 @@ export default function ClubAssignmentPage() {
     const [showUnassignModal, setShowUnassignModal] = useState(false)
     const [isUnassigning, setIsUnassigning] = useState(false)
     const [selectedClubId, setSelectedClubId] = useState<string | null>(null)
+
+    // Edit Name states
+    const [editingClubId, setEditingClubId] = useState<string | null>(null)
+    const [newName, setNewName] = useState("")
+    const [isUpdatingName, setIsUpdatingName] = useState(false)
+
 
     useEffect(() => {
         loadData()
@@ -94,6 +99,32 @@ export default function ClubAssignmentPage() {
             }
         } catch (err) {
             // Silent fail
+        }
+    }
+
+    async function handleUpdateName(clubId: string) {
+        if (!newName.trim()) return
+
+        try {
+            setIsUpdatingName(true)
+            const response = await fetcher(`/api/clubs/${clubId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ club_name: newName.trim() })
+            })
+
+            if (response.ok) {
+                setEditingClubId(null)
+                setNewName("")
+                loadData()
+            } else {
+                const data = await response.json()
+                setError(data.message || "Failed to update name")
+            }
+        } catch (err) {
+            setError("Failed to update name")
+        } finally {
+            setIsUpdatingName(false)
         }
     }
 
@@ -205,11 +236,56 @@ export default function ClubAssignmentPage() {
                 {clubs.map((club) => (
                     <div key={club.club_id} className="card">
                         <div className="mb-3">
-                            <h3 className="font-bold text-slate-900">{club.club_name}</h3>
-                            <p className="text-sm text-slate-500">Club #{club.club_number}</p>
-                            {club.owner && (
-                                <p className="text-xs text-blue-600 mt-1">Owner: {club.owner.username}</p>
-                            )}
+                            <div className="flex items-start justify-between">
+                                <div className="flex-1 min-w-0">
+                                    {editingClubId === club.club_id ? (
+                                        <div className="flex gap-2">
+                                            <input
+                                                type="text"
+                                                value={newName}
+                                                onChange={(e) => setNewName(e.target.value)}
+                                                className="flex-1 px-3 py-1 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                placeholder="Enter club name"
+                                                autoFocus
+                                            />
+                                            <button
+                                                onClick={() => handleUpdateName(club.club_id)}
+                                                disabled={isUpdatingName}
+                                                className="p-1.5 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 disabled:opacity-50"
+                                            >
+                                                <Save size={18} />
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    setEditingClubId(null)
+                                                    setNewName("")
+                                                }}
+                                                disabled={isUpdatingName}
+                                                className="p-1.5 bg-slate-50 text-slate-600 rounded-lg hover:bg-slate-100 disabled:opacity-50"
+                                            >
+                                                <X size={18} />
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="flex items-center gap-2">
+                                            <h3 className="font-bold text-slate-900 truncate">{club.club_name}</h3>
+                                            <button
+                                                onClick={() => {
+                                                    setEditingClubId(club.club_id)
+                                                    setNewName(club.club_name)
+                                                }}
+                                                className="p-1 text-slate-400 hover:text-blue-600 transition-colors"
+                                            >
+                                                <Edit2 size={14} />
+                                            </button>
+                                        </div>
+                                    )}
+                                    <p className="text-sm text-slate-500">Club #{club.club_number}</p>
+                                    {club.owner && (
+                                        <p className="text-xs text-blue-600 mt-1">Owner: {club.owner.username}</p>
+                                    )}
+                                </div>
+                            </div>
                         </div>
 
                         {club.owner ? (

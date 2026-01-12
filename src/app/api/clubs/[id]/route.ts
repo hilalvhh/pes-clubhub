@@ -168,3 +168,93 @@ export async function GET(
         );
     }
 }
+
+// ============================================
+// PATCH /api/clubs/:id - Update Club Details
+// ============================================
+
+export async function PATCH(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        // ============================================
+        // Authentication Check
+        // ============================================
+
+        const authResult = await requireAuth(request);
+        if (authResult instanceof NextResponse) {
+            return authResult; // 401 Unauthorized
+        }
+
+        const { user } = authResult;
+
+        // ============================================
+        // Validate Club ID
+        // ============================================
+
+        let clubId: string;
+        try {
+            clubId = validateUUID(params.id, 'Club ID');
+        } catch (error: any) {
+            return errorResponse(error.message, 400);
+        }
+
+        // ============================================
+        // Fetch Club to check permissions
+        // ============================================
+
+        const club = await prisma.club.findUnique({
+            where: { id: clubId },
+            select: { tournamentId: true }
+        });
+
+        if (!club) {
+            return errorResponse('Club not found.', 404);
+        }
+
+        const permissions = await getTournamentPermissions(
+            user.userId,
+            club.tournamentId,
+            user.isOwner
+        );
+
+        if (!permissions?.isAdmin && !permissions?.isOwner) {
+            return errorResponse(
+                'Only admins can update club details.',
+                403
+            );
+        }
+
+        // ============================================
+        // Parse and Validate Body
+        // ============================================
+
+        const body = await request.json();
+        const { club_name } = body;
+
+        if (!club_name || typeof club_name !== 'string' || club_name.trim().length === 0) {
+            return errorResponse('Club name is required.', 400);
+        }
+
+        // ============================================
+        // Update Club
+        // ============================================
+
+        const updatedClub = await prisma.club.update({
+            where: { id: clubId },
+            data: {
+                clubName: club_name.trim()
+            }
+        });
+
+        return successResponse({
+            club_id: updatedClub.id,
+            club_name: updatedClub.clubName
+        });
+
+    } catch (error: any) {
+        console.error('[Update Club Error]', error);
+        return errorResponse('Failed to update club.', 500);
+    }
+}
