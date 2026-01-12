@@ -14,6 +14,7 @@ import {
 } from '@/lib/errors';
 import {
     getQueryParam,
+    getNumericQueryParam,
     validateUUID,
 } from '@/lib/validation';
 import { requireAuth, getTournamentPermissions } from '@/middleware/require-auth';
@@ -40,6 +41,9 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const tournamentIdParam = getQueryParam(request, 'tournament_id', true);
+        const page = getNumericQueryParam(request, 'page', 1, 1);
+        const limit = getNumericQueryParam(request, 'limit', 20, 1, 50);
+        const skip = (page - 1) * limit;
 
         let tournamentId: string;
         try {
@@ -93,6 +97,8 @@ export async function GET(request: NextRequest) {
         const clubs = await prisma.club.findMany({
             where: whereClause,
             orderBy: { clubNumber: 'asc' },
+            skip,
+            take: limit,
             select: {
                 id: true,
                 clubName: true,
@@ -112,8 +118,15 @@ export async function GET(request: NextRequest) {
                         amount: true,
                     },
                 },
+                _count: {
+                    select: {
+                        players: true,
+                    },
+                },
             },
         });
+
+        const total = await prisma.club.count({ where: whereClause });
 
         // ============================================
         // Format Response
@@ -133,9 +146,12 @@ export async function GET(request: NextRequest) {
                 }
                 : null,
             balance: club.balance?.amount ?? 0,
+            player_count: club._count?.players ?? 0,
             is_active: club.ownerUserId !== null,
             created_at: club.createdAt,
         }));
+
+        const totalPages = Math.ceil(total / limit);
 
         // ============================================
         // Return Success
@@ -144,7 +160,12 @@ export async function GET(request: NextRequest) {
         return successResponse({
             clubs: formattedClubs,
             tournament_id: tournamentId,
-            total: formattedClubs.length,
+            pagination: {
+                page,
+                limit,
+                total,
+                total_pages: totalPages,
+            },
         });
     } catch (error: any) {
         console.error('[List Clubs Error]', error);

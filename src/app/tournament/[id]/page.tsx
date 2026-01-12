@@ -114,11 +114,11 @@ export default function TournamentDashboard() {
 
                 if (clubsData?.clubs && clubsData.clubs.length > 0) {
                     const myClub = clubsData.clubs.find(
-                        (c: any) => c.owner?.userId === user?.userId
+                        (c: any) => c.owner?.user_id === user?.userId
                     )
                     if (myClub) {
                         setUserClub({
-                            club_id: myClub.clubId,
+                            club_id: myClub.club_id,
                             club_name: myClub.club_name,
                             club_number: myClub.club_number
                         })
