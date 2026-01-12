@@ -4,6 +4,7 @@ import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
 import { ArrowLeft, UserPlus, UserMinus, X, AlertTriangle, Edit2, Save } from "lucide-react"
+import { BottomNav } from "@/components/bottom-nav"
 
 interface Club {
     club_id: string
