@@ -11,6 +11,8 @@ import {
 } from '@/lib/errors';
 import { requireAuth } from '@/middleware/require-auth';
 
+export const dynamic = 'force-dynamic';
+
 // ============================================
 // GET /api/admin/system/health
 // ============================================

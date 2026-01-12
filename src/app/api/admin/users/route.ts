@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma"
 import { errorResponse, successResponse } from "@/lib/errors"
 import { requireAuth } from "@/middleware/require-auth"
 
+export const dynamic = 'force-dynamic';
+
 export async function GET(request: NextRequest) {
     try {
         const authResult = await requireAuth(request);

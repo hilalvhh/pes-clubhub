@@ -17,6 +17,8 @@ import {
 } from '@/lib/validation';
 import { requireAuth } from '@/middleware/require-auth';
 
+export const dynamic = 'force-dynamic';
+
 // ============================================
 // GET /api/admin/audit-logs
 // ============================================
