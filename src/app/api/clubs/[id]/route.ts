@@ -123,7 +123,7 @@ export async function GET(
         // ============================================
 
         const response = {
-            clubId: club.id,
+            club_id: club.id,
             tournament_id: club.tournamentId,
             club_name: club.clubName,
             club_number: club.clubNumber,

@@ -120,7 +120,7 @@ export async function GET(request: NextRequest) {
         // ============================================
 
         const formattedClubs = clubs.map((club: typeof clubs[number]) => ({
-            clubId: club.id,
+            club_id: club.id,
             club_name: club.clubName,
             club_number: club.clubNumber,
             display_name: `${club.clubName}(${club.clubNumber})`,
