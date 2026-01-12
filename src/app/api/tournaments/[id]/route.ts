@@ -57,3 +57,41 @@ export async function GET(
         return errorResponse(error.message || "Internal Server Error", 500);
     }
 }
+
+export async function DELETE(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        const authResult = await requireAuth(request);
+        if (authResult instanceof NextResponse) {
+            return authResult;
+        }
+
+        const { user } = authResult;
+        const tournamentId = validateUUID(params.id, "Tournament ID");
+
+        // Only owners can delete tournaments
+        if (!user.isOwner) {
+            return errorResponse("Only owners can delete tournaments", 403);
+        }
+
+        const tournament = await prisma.tournament.findUnique({
+            where: { id: tournamentId }
+        });
+
+        if (!tournament) {
+            return errorResponse("Tournament not found", 404);
+        }
+
+        // Hard delete to clean up all related data (cascade)
+        await prisma.tournament.delete({
+            where: { id: tournamentId }
+        });
+
+        return successResponse({ message: "Tournament deleted successfully" });
+    } catch (error: any) {
+        console.error("Tournament Delete Error:", error);
+        return errorResponse(error.message || "Internal Server Error", 500);
+    }
+}

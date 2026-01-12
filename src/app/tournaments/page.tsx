@@ -6,7 +6,7 @@ import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/providers/auth-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { Plus, Trophy, Users, Crown, Shield, User, ChevronRight, LogOut } from "lucide-react"
+import { Plus, Trophy, Users, Crown, Shield, User, ChevronRight, LogOut, Trash2, Settings } from "lucide-react"
 import Link from "next/link"
 
 interface Tournament {
@@ -52,13 +52,23 @@ function RoleBadge({ role }: { role: "owner" | "admin" | "user" }) {
   )
 }
 
-function TournamentCard({ tournament, onClick }: { tournament: Tournament; onClick: () => void }) {
+function TournamentCard({ 
+  tournament, 
+  onClick, 
+  onDelete,
+  isOwner 
+}: { 
+  tournament: Tournament; 
+  onClick: () => void;
+  onDelete: (e: React.MouseEvent) => void;
+  isOwner: boolean
+}) {
   const isJoined = tournament.userRole === "owner" || tournament.userRole === "admin" || !!tournament.assignedClubName
 
   return (
     <div
       onClick={onClick}
-      className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm active:scale-[0.98] active:bg-slate-50 transition-all cursor-pointer min-h-[88px]"
+      className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm active:scale-[0.98] active:bg-slate-50 transition-all cursor-pointer min-h-[88px] relative group"
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
@@ -84,7 +94,18 @@ function TournamentCard({ tournament, onClick }: { tournament: Tournament; onCli
         </div>
 
         <div className="flex flex-col items-end gap-2 shrink-0">
-          <RoleBadge role={tournament.userRole} />
+          <div className="flex items-center gap-2">
+            {isOwner && (
+              <button
+                onClick={onDelete}
+                className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                title="Delete Tournament"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+            <RoleBadge role={tournament.userRole} />
+          </div>
           <ChevronRight size={18} className="text-slate-300" />
         </div>
       </div>
@@ -154,6 +175,28 @@ export default function TournamentsPage() {
     router.push(`/tournament/${id}`)
   }
 
+  const handleDelete = async (e: React.MouseEvent, id: string, name: string) => {
+    e.stopPropagation()
+    if (!confirm(`Are you sure you want to delete the tournament "${name}"? This action cannot be undone.`)) {
+      return
+    }
+
+    try {
+      const res = await api(`/api/tournaments/${id}`, {
+        method: "DELETE"
+      })
+
+      if (res.ok) {
+        setTournaments(prev => prev.filter(t => t.id !== id))
+      } else {
+        const data = await res.json()
+        alert(data.error || "Failed to delete tournament")
+      }
+    } catch (error) {
+      alert("An error occurred while deleting the tournament")
+    }
+  }
+
   const joinedTournaments = tournaments.filter(
     t => t.userRole === "owner" || t.userRole === "admin" || !!t.assignedClubName
   )
@@ -185,20 +228,33 @@ export default function TournamentsPage() {
     <div className="mobile-container min-h-screen bg-slate-50 relative pb-24">
       <div className="p-4">
         <header className="pt-2 pb-6 flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Your Tournaments</h1>
-            <p className="text-slate-500 text-sm mt-1">
-              Choose a tournament to manage your club and compete
-            </p>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 active:scale-95 transition-all"
-            aria-label="Logout"
-          >
-            <LogOut size={20} />
-          </button>
-        </header>
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900">Your Tournaments</h1>
+              <p className="text-slate-500 text-sm mt-1">
+                Choose a tournament to manage your club and compete
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {user?.isOwner && (
+                <Link
+                  href="/tournaments/users"
+                  className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 active:scale-95 transition-all"
+                  aria-label="Manage Users"
+                  title="Manage Users"
+                >
+                  <Users size={20} />
+                </Link>
+              )}
+              <button
+                onClick={handleLogout}
+                className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 active:scale-95 transition-all"
+                aria-label="Logout"
+              >
+                <LogOut size={20} />
+              </button>
+            </div>
+          </header>
+
 
         {tournaments.length === 0 ? (
           <EmptyState
@@ -218,36 +274,41 @@ export default function TournamentsPage() {
                   </h2>
                   <span className="text-xs text-slate-400">({joinedTournaments.length})</span>
                 </div>
-                <div className="space-y-3">
-                  {joinedTournaments.map((t) => (
-                    <TournamentCard
-                      key={t.id}
-                      tournament={t}
-                      onClick={() => handleSelect(t.id)}
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
+                  <div className="space-y-3">
+                    {joinedTournaments.map((t) => (
+                      <TournamentCard
+                        key={t.id}
+                        tournament={t}
+                        onClick={() => handleSelect(t.id)}
+                        onDelete={(e) => handleDelete(e, t.id, t.name)}
+                        isOwner={user?.isOwner || false}
+                      />
+                    ))}
+                  </div>
+                </section>
+              )}
 
-            {otherTournaments.length > 0 && (
-              <section>
-                <div className="flex items-center gap-2 mb-3 px-1">
-                  <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Other Tournaments
-                  </h2>
-                  <span className="text-xs text-slate-400">({otherTournaments.length})</span>
-                </div>
-                <div className="space-y-3">
-                  {otherTournaments.map((t) => (
-                    <TournamentCard
-                      key={t.id}
-                      tournament={t}
-                      onClick={() => handleSelect(t.id)}
-                    />
-                  ))}
-                </div>
+              {otherTournaments.length > 0 && (
+                <section>
+                  <div className="flex items-center gap-2 mb-3 px-1">
+                    <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                    <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      Other Tournaments
+                    </h2>
+                    <span className="text-xs text-slate-400">({otherTournaments.length})</span>
+                  </div>
+                  <div className="space-y-3">
+                    {otherTournaments.map((t) => (
+                      <TournamentCard
+                        key={t.id}
+                        tournament={t}
+                        onClick={() => handleSelect(t.id)}
+                        onDelete={(e) => handleDelete(e, t.id, t.name)}
+                        isOwner={user?.isOwner || false}
+                      />
+                    ))}
+                  </div>
+
               </section>
             )}
 
