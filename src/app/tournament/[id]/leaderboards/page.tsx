@@ -59,11 +59,14 @@ interface ActiveTrader {
 
 interface TopPlayer {
     rank: number
-    player: {
+    player?: {
         player_id: string
         player_name: string
         position: string
     }
+    player_id?: string
+    player_name?: string
+    position?: string
     rating: number
     value: number
     club: {
@@ -393,14 +396,14 @@ export default function LeaderboardsPage() {
                         <>
                             <div className="space-y-3">
                                 {clubsData.map((item, index) => (
-                                    <div key={item.club?.club_id || item.club_id || `club-${index}`} className="card">
+                                    <div key={item.club_id || item.club?.club_id || `club-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.club?.club_name || item.club_name || 'Unknown Club'}
+                                                    {item.club_name || item.club?.club_name || 'Unknown Club'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
                                                     {item.owner ? `Owner: ${item.owner.username}` : 'No owner'}
@@ -408,7 +411,7 @@ export default function LeaderboardsPage() {
                                             </div>
                                             <div className="text-right flex-shrink-0">
                                                 <p className="text-lg font-bold text-emerald-600">
-                                                    {(item.balance ?? item.current_balance ?? 0).toLocaleString()}
+                                                    {(item.current_balance ?? item.balance ?? 0).toLocaleString()}
                                                 </p>
                                                 <p className="text-xs text-slate-400">CR</p>
                                             </div>
@@ -459,17 +462,17 @@ export default function LeaderboardsPage() {
                         <>
                             <div className="space-y-3">
                                 {squadsData.map((item, index) => (
-                                    <div key={item.club?.club_id || item.club_id || `squad-${index}`} className="card">
+                                    <div key={item.club_id || item.club?.club_id || `squad-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.club?.club_name || item.club_name || 'Unknown Club'}
+                                                    {item.club_name || item.club?.club_name || 'Unknown Club'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
-                                                    {item.total_players || 0} players • Avg rating: {(item.average_rating ?? item.average_player_rating ?? 0).toFixed(1)}
+                                                    {item.total_players || 0} players • Avg rating: {(item.average_player_rating ?? item.average_rating ?? 0).toFixed(1)}
                                                 </p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
@@ -591,17 +594,17 @@ export default function LeaderboardsPage() {
                         <>
                             <div className="space-y-3">
                                 {playersData.map((item, index) => (
-                                    <div key={item.player?.player_id || `player-${index}`} className="card">
+                                    <div key={item.player_id || item.player?.player_id || `player-${index}`} className="card">
                                         <div className="flex items-center gap-4">
                                             <div className="text-2xl font-bold text-slate-400 w-12 text-center flex-shrink-0">
                                                 {getRankBadge(item.rank)}
                                             </div>
                                             <div className="flex-1 min-w-0">
                                                 <p className="font-bold text-slate-900 truncate">
-                                                    {item.player?.player_name || 'Unknown Player'}
+                                                    {item.player_name || item.player?.player_name || 'Unknown Player'}
                                                 </p>
                                                 <p className="text-sm text-slate-500">
-                                                    {item.player?.position || 'N/A'} • {item.club ? `${item.club.club_name}` : 'Free agent'}
+                                                    {item.position || item.player?.position || 'N/A'} • {item.club ? `${item.club.club_name}` : 'Free agent'}
                                                 </p>
                                             </div>
                                             <div className="text-right flex-shrink-0">
