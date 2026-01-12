@@ -89,68 +89,97 @@ export async function GET(
         // Aggregate Statistics
         // ============================================
 
-        const [clubCount, playerCount, moneySpent, playerPrices] =
-            await Promise.all([
-                prisma.club.count({
-                    where: { tournamentId },
-                }),
-                prisma.playerCard.count({
-                    where: {
-                        tournamentId,
-                        deletedAt: null,
-                    },
-                }),
-                prisma.transaction.aggregate({
-                    where: {
-                        tournamentId,
-                        transactionType: 'PLAYER_TRANSFER',
-                        status: 'COMPLETED',
-                    },
-                    _sum: {
-                        amount: true,
-                    },
-                }),
-                prisma.playerCard.aggregate({
-                    where: {
-                        tournamentId,
-                        deletedAt: null,
-                    },
-                    _avg: {
-                        transferFee: true,
-                    },
-                    _max: {
-                        transferFee: true,
-                    },
-                    _min: {
-                        transferFee: true,
-                    },
-                }),
-            ]);
+        const [
+            clubCount,
+            playerCount,
+            moneySpent,
+            totalCirculation,
+            transactionCount,
+            adminGrantCount,
+            activeUserCount,
+            topClubBalance,
+        ] = await Promise.all([
+            prisma.club.count({
+                where: { tournamentId },
+            }),
+            prisma.playerCard.count({
+                where: {
+                    tournamentId,
+                    deletedAt: null,
+                },
+            }),
+            prisma.transaction.aggregate({
+                where: {
+                    tournamentId,
+                    transactionType: 'PLAYER_TRANSFER',
+                    status: 'COMPLETED',
+                },
+                _sum: {
+                    amount: true,
+                },
+            }),
+            prisma.balance.aggregate({
+                where: { tournamentId },
+                _sum: {
+                    amount: true,
+                },
+            }),
+            prisma.transaction.count({
+                where: { tournamentId, status: 'COMPLETED' },
+            }),
+            prisma.transaction.count({
+                where: {
+                    tournamentId,
+                    transactionType: 'ADMIN_GRANT',
+                    status: 'COMPLETED',
+                },
+            }),
+            prisma.user.count({
+                where: {
+                    OR: [
+                        { admins: { some: { tournamentId } } },
+                        { clubs: { some: { tournamentId } } },
+                    ],
+                },
+            }),
+            prisma.club.findFirst({
+                where: { tournamentId },
+                orderBy: { balance: { amount: 'desc' } },
+                select: {
+                    id: true,
+                    clubName: true,
+                    balance: { select: { amount: true } },
+                },
+            }),
+        ]);
 
         // ============================================
         // Return Response
         // ============================================
 
         return successResponse({
-            tournament: {
-                tournament_id: tournament.id,
-                tournament_name: tournament.name,
-                status: 'active',
-            },
+            tournament_id: tournament.id,
+            tournament_name: tournament.name,
             total_clubs: clubCount,
             total_players: playerCount,
             total_money_spent: parseFloat(
                 (moneySpent._sum.amount || 0).toString()
             ),
-            average_player_price: parseFloat(
-                (playerPrices._avg.transferFee || 0).toString()
+            total_money_in_circulation: parseFloat(
+                (totalCirculation._sum.amount || 0).toString()
             ),
-            highest_player_price: parseFloat(
-                (playerPrices._max.transferFee || 0).toString()
-            ),
-            lowest_player_price: parseFloat(
-                (playerPrices._min.transferFee || 0).toString()
-            ),
+            total_transactions: transactionCount,
+            total_admin_grants: adminGrantCount,
+            active_users: activeUserCount,
+            top_club_by_balance: topClubBalance
+                ? {
+                      club_id: topClubBalance.id,
+                      club_name: topClubBalance.clubName,
+                      balance: parseFloat(
+                          (topClubBalance.balance?.amount || 0).toString()
+                      ),
+                  }
+                : null,
         });
     } catch (error: any) {
         console.error('[Tournament Analytics Error]', error);

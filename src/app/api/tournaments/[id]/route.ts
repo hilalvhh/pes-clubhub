@@ -12,7 +12,62 @@ import {
     successResponse,
 } from '@/lib/errors';
 import { validateUUID } from '@/lib/validation';
-import { requireOwnerRole } from '@/middleware/require-auth';
+import { requireAuth, requireOwnerRole } from '@/middleware/require-auth';
+
+// ============================================
+// GET /api/tournaments/:id - Get Details
+// ============================================
+
+export async function GET(
+    request: NextRequest,
+    { params }: { params: { id: string } }
+) {
+    try {
+        const authResult = await requireAuth(request);
+        if (authResult instanceof NextResponse) {
+            return authResult;
+        }
+
+        const { user } = authResult;
+        const tournamentId = validateUUID(params.id, 'Tournament ID');
+
+        const tournament = await prisma.tournament.findUnique({
+            where: { id: tournamentId, deletedAt: null },
+            select: {
+                id: true,
+                name: true,
+                clubCount: true,
+                createdAt: true,
+                _count: {
+                    select: {
+                        clubs: true,
+                        admins: true,
+                    },
+                },
+            },
+        });
+
+        if (!tournament) {
+            return errorResponse('Tournament not found.', 404);
+        }
+
+        return successResponse({
+            id: tournament.id,
+            name: tournament.name,
+            clubCount: tournament.clubCount,
+            activeClubs: tournament._count.clubs,
+            adminCount: tournament._count.admins,
+            createdAt: tournament.createdAt,
+            // Legacy support
+            tournament_id: tournament.id,
+            tournament_name: tournament.name,
+            club_count: tournament.clubCount,
+            created_at: tournament.createdAt,
+        });
+    } catch (error: any) {
+        return errorResponse(error.message || 'Failed to fetch tournament', 500);
+    }
+}
 
 // ============================================
 // DELETE /api/tournaments/:id - Soft Delete

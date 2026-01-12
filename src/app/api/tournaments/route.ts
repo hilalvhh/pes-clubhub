@@ -433,11 +433,17 @@ export async function GET(request: NextRequest) {
                 }
 
                 return {
+                    id: tournament.id,
+                    name: tournament.name,
+                    clubCount: tournament.clubCount,
+                    activeClubs: tournament._count.clubs,
+                    adminCount: tournament._count.admins,
+                    userRole: userRole === 'member' ? 'user' : userRole,
+                    createdAt: tournament.createdAt,
+                    // Legacy snake_case support
                     tournamentId: tournament.id,
                     tournament_name: tournament.name,
                     club_count: tournament.clubCount,
-                    active_clubs: tournament._count.clubs,
-                    admin_count: tournament._count.admins,
                     user_role: userRole,
                     created_at: tournament.createdAt,
                 };
