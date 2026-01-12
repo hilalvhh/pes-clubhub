@@ -1,12 +1,18 @@
-import { Resend } from 'resend';
+import nodemailer from 'nodemailer';
 
-const resend = process.env.RESEND_API_KEY 
-  ? new Resend(process.env.RESEND_API_KEY) 
-  : null;
+const transporter = nodemailer.createTransport({
+  host: process.env.SMTP_HOST,
+  port: parseInt(process.env.SMTP_PORT || '465'),
+  secure: true, // true for 465, false for other ports
+  auth: {
+    user: process.env.SMTP_USER,
+    pass: process.env.SMTP_PASS,
+  },
+});
 
 export async function sendOTPEmail(email: string, otpCode: string) {
-  if (!resend) {
-    console.warn('RESEND_API_KEY is not set. OTP email will not be sent.');
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.warn('SMTP credentials are not set. OTP email will not be sent.');
     if (process.env.NODE_ENV === 'development') {
       console.log(`[OTP DEBUG] To: ${email} | Code: ${otpCode}`);
     }
@@ -14,8 +20,8 @@ export async function sendOTPEmail(email: string, otpCode: string) {
   }
 
   try {
-    const { data, error } = await resend.emails.send({
-      from: 'ClubHub <onboarding@resend.dev>', // Replace with your verified domain
+    const info = await transporter.sendMail({
+      from: `"ClubHub" <${process.env.EMAIL_FROM}>`,
       to: email,
       subject: 'Verify your ClubHub account',
       html: `
@@ -31,12 +37,7 @@ export async function sendOTPEmail(email: string, otpCode: string) {
       `,
     });
 
-    if (error) {
-      console.error('Failed to send email:', error);
-      return { success: false, error };
-    }
-
-    return { success: true, data };
+    return { success: true, data: info };
   } catch (err) {
     console.error('Email service error:', err);
     return { success: false, error: err };
