@@ -208,10 +208,10 @@ export async function GET(request: NextRequest) {
                 }
 
                 return {
-                    command_id: cmd.id,
-                    command: cmd.commandText,
+                    id: cmd.id,
+                    command_text: cmd.commandText,
                     command_type: cmd.commandType,
-                    executor: {
+                    executed_by: {
                         user_id: cmd.executedBy,
                         username: cmd.executor?.username ?? 'Deleted User',
                         role: executorRole,
@@ -221,8 +221,8 @@ export async function GET(request: NextRequest) {
                         tournament_name: cmd.tournament.name,
                     },
                     status: cmd.status,
+                    executed_at: cmd.createdAt,
                     metadata: cmd.metadata,
-                    created_at: cmd.createdAt,
                 };
             })
         );

@@ -230,7 +230,7 @@ export default function CommandExecutionPage() {
                                         }`}>
                                         {cmd.status}
                                     </span>
-                                    <span className="text-slate-500">By: {cmd.executed_by.username}</span>
+                                    <span className="text-slate-500">By: {cmd.executed_by?.username || 'Unknown'}</span>
                                     <span className="text-slate-400">{new Date(cmd.executed_at).toLocaleString()}</span>
                                 </div>
                             </div>
