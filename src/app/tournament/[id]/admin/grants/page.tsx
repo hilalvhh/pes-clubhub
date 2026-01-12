@@ -1,7 +1,7 @@
 "use client"
 
-import { useParams, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useParams, useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState, Suspense } from "react"
 import { useApi } from "@/hooks/use-api"
 import { ArrowLeft, Banknote, Loader2 } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
@@ -12,12 +12,14 @@ interface Club {
     club_number: number
 }
 
-export default function MoneyAdminGrantPage() {
+function MoneyAdminGrantForm() {
     const params = useParams()
     const router = useRouter()
+    const searchParams = useSearchParams()
     const fetcher = useApi()
 
     const tournamentId = params.id as string
+    const initialClubId = searchParams.get("clubId") || ""
 
     const [clubs, setClubs] = useState<Club[]>([])
     const [loading, setLoading] = useState(true)
@@ -25,13 +27,19 @@ export default function MoneyAdminGrantPage() {
     const [error, setError] = useState<string | null>(null)
 
     // Form state
-    const [selectedClubId, setSelectedClubId] = useState("")
+    const [selectedClubId, setSelectedClubId] = useState(initialClubId)
     const [amount, setAmount] = useState("")
     const [reason, setReason] = useState("")
 
     useEffect(() => {
         loadClubs()
     }, [tournamentId])
+
+    useEffect(() => {
+        if (initialClubId) {
+            setSelectedClubId(initialClubId)
+        }
+    }, [initialClubId])
 
     async function loadClubs() {
         try {
@@ -216,8 +224,22 @@ export default function MoneyAdminGrantPage() {
                     )}
                 </button>
             </form>
-
-            <BottomNav />
         </div>
+    )
+}
+
+export default function MoneyAdminGrantPage() {
+    return (
+        <Suspense fallback={
+            <div className="mobile-container pb-24">
+                <div className="flex items-center gap-3 mb-6 animate-pulse">
+                    <div className="w-8 h-8 bg-slate-100 rounded-full" />
+                    <div className="h-8 bg-slate-100 rounded-lg w-48" />
+                </div>
+            </div>
+        }>
+            <MoneyAdminGrantForm />
+            <BottomNav />
+        </Suspense>
     )
 }

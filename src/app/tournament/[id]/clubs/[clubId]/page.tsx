@@ -4,8 +4,9 @@ import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/providers/auth-provider"
-import { ArrowLeft, UserCircle, Wallet, TrendingUp, Send } from "lucide-react"
+import { ArrowLeft, UserCircle, Wallet, TrendingUp, Send, Shield, Banknote, UserMinus, ChevronRight } from "lucide-react"
 import Link from "next/link"
+import { BottomNav } from "@/components/bottom-nav"
 
 interface ClubOwner {
     user_id: string
@@ -235,6 +236,7 @@ export default function ClubDetailPage() {
     }
 
     const isClubOwner = club.owner?.user_id === user?.userId
+    const isAdmin = user?.isOwner // Simple admin check based on existing role data
 
     return (
         <div className="mobile-container pb-24">
@@ -260,9 +262,9 @@ export default function ClubDetailPage() {
                             <div className="w-10 h-10 bg-blue-50 rounded-full flex items-center justify-center text-blue-600">
                                 <UserCircle size={20} />
                             </div>
-                            <div>
+                            <div className="flex-1 min-w-0">
                                 <p className="text-xs text-slate-500">Owner</p>
-                                <p className="font-bold text-slate-900">{club.owner.username}</p>
+                                <p className="font-bold text-slate-900 truncate">{club.owner.username}</p>
                             </div>
                         </div>
                     )}
@@ -304,6 +306,35 @@ export default function ClubDetailPage() {
                     </div>
                 )}
             </div>
+
+            {/* Admin Actions */}
+            {isAdmin && (
+                <section className="mb-6">
+                    <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">
+                        Admin Actions
+                    </h2>
+                    <div className="grid grid-cols-2 gap-3">
+                        <Link
+                            href={`/tournament/${tournamentId}/admin/grants?clubId=${clubId}`}
+                            className="card flex flex-col items-center justify-center py-4 gap-2 active:bg-slate-50 transition-colors"
+                        >
+                            <div className="w-10 h-10 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600">
+                                <Banknote size={20} />
+                            </div>
+                            <span className="text-sm font-bold text-slate-900">Admin Grant</span>
+                        </Link>
+                        <Link
+                            href={`/tournament/${tournamentId}/admin/clubs`}
+                            className="card flex flex-col items-center justify-center py-4 gap-2 active:bg-slate-50 transition-colors"
+                        >
+                            <div className="w-10 h-10 bg-red-50 rounded-xl flex items-center justify-center text-red-600">
+                                <UserMinus size={20} />
+                            </div>
+                            <span className="text-sm font-bold text-slate-900">Unassign Owner</span>
+                        </Link>
+                    </div>
+                </section>
+            )}
 
             {/* Players Section */}
             <section className="mb-6">
@@ -411,6 +442,8 @@ export default function ClubDetailPage() {
                     )}
                 </section>
             )}
+
+            <BottomNav />
         </div>
     )
 }

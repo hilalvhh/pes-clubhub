@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
-import { ArrowLeft, Users, Shield, Settings, FileText, Terminal } from "lucide-react"
+import { ArrowLeft, Users, Shield, Settings, FileText, Terminal, Banknote } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 
 export default function AdminPanelPage() {
@@ -23,6 +23,12 @@ export default function AdminPanelPage() {
             description: "Assign and unassign clubs to users",
             icon: Shield,
             href: `/tournament/${tournamentId}/admin/clubs`
+        },
+        {
+            title: "Financial Grants",
+            description: "Inject money into clubs",
+            icon: Banknote,
+            href: `/tournament/${tournamentId}/admin/grants`
         },
         {
             title: "Tournament Settings",
