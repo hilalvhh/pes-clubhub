@@ -206,8 +206,29 @@ export default function CommandExecutionPage() {
                 </div>
             </form>
 
+            {/* Command Statistics */}
+            <div className="grid grid-cols-2 gap-3 mb-6">
+                <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                    <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">Total Executed</p>
+                    <p className="text-2xl font-bold text-slate-900">{pagination?.total || 0}</p>
+                </div>
+                <div className="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm">
+                    <p className="text-slate-500 text-xs font-bold uppercase tracking-widest mb-1">Latest Command</p>
+                    <p className="text-sm font-mono font-medium text-slate-700 truncate">
+                        {history[0]?.command_text || 'None'}
+                    </p>
+                </div>
+            </div>
+
             {/* Command History */}
-            <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-4">History</h2>
+            <div className="flex items-center justify-between mb-4">
+                <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest">History</h2>
+                {pagination?.total && pagination.total > 0 && (
+                    <span className="text-xs font-bold bg-slate-100 text-slate-500 px-2 py-1 rounded-full">
+                        {pagination.total} total
+                    </span>
+                )}
+            </div>
 
             {history.length === 0 && (
                 <div className="card text-center py-8">
