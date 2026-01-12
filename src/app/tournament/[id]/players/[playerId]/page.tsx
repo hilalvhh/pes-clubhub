@@ -3,7 +3,8 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserCircle, Award, DollarSign, Shield } from "lucide-react"
+import { ArrowLeft, UserCircle, Award, DollarSign, Shield, ChevronRight } from "lucide-react"
+import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 
 interface Player {

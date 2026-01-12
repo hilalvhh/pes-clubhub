@@ -1,23 +1,23 @@
 "use client"
 
-import { useParams, useRouter, usePathname } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
 import {
     Users,
     UserCircle,
     Trophy,
-    Bell,
     Menu,
     X,
     Home,
     Settings,
     LogOut,
     ChevronRight,
-    TrendingUp,
     Wallet,
-    Activity,
-    ArrowLeft
+    ArrowLeft,
+    Shield,
+    Receipt,
+    BarChart3
 } from "lucide-react"
 import Link from "next/link"
 import { useAuth } from "@/providers/auth-provider"
@@ -51,18 +51,24 @@ interface TournamentAnalytics {
     }
 }
 
+interface UserClub {
+    club_id: string
+    club_name: string
+    club_number: number
+}
+
 export default function TournamentDashboard() {
     const params = useParams()
     const router = useRouter()
-    const pathname = usePathname()
     const fetcher = useApi()
-    const { logout } = useAuth()
+    const { logout, user } = useAuth()
 
     const tournamentId = params.id as string
 
     const [tournament, setTournament] = useState<Tournament | null>(null)
     const [analytics, setAnalytics] = useState<TournamentAnalytics | null>(null)
-    const [userClub, setUserClub] = useState<any>(null)
+    const [userClub, setUserClub] = useState<UserClub | null>(null)
+    const [isAdmin, setIsAdmin] = useState(false)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
@@ -73,10 +79,10 @@ export default function TournamentDashboard() {
                 setLoading(true)
                 setError(null)
 
-                const [tournamentRes, analyticsRes, userRes] = await Promise.all([
+                const [tournamentRes, analyticsRes, clubsRes] = await Promise.all([
                     fetcher(`/api/tournaments/${tournamentId}`),
                     fetcher(`/api/analytics/tournaments/${tournamentId}`),
-                    fetcher(`/api/analytics/users/me/finance?tournament_id=${tournamentId}`)
+                    fetcher(`/api/clubs?tournament_id=${tournamentId}`)
                 ])
 
                 if (tournamentRes.status === 401) {
@@ -94,18 +100,37 @@ export default function TournamentDashboard() {
                     return
                 }
 
-                if (!tournamentRes.ok || !analyticsRes.ok) {
+                if (!tournamentRes.ok) {
                     setError("Failed to load")
                     return
                 }
 
                 const tournamentData = await tournamentRes.json()
-                const analyticsData = await analyticsRes.json()
-                const userData = userRes.ok ? await userRes.json() : null
+                const analyticsData = analyticsRes.ok ? await analyticsRes.json() : null
+                const clubsData = clubsRes.ok ? await clubsRes.json() : null
 
                 setTournament(tournamentData)
                 setAnalytics(analyticsData)
-                setUserClub(userData?.club || null)
+
+                if (clubsData?.clubs && clubsData.clubs.length > 0) {
+                    const myClub = clubsData.clubs.find(
+                        (c: any) => c.owner?.userId === user?.userId
+                    )
+                    if (myClub) {
+                        setUserClub({
+                            club_id: myClub.clubId,
+                            club_name: myClub.club_name,
+                            club_number: myClub.club_number
+                        })
+                    }
+                    if (clubsData.clubs.length > 1 || user?.isOwner) {
+                        setIsAdmin(true)
+                    }
+                }
+
+                if (user?.isOwner) {
+                    setIsAdmin(true)
+                }
             } catch (err) {
                 setError("Failed to load")
             } finally {
@@ -116,7 +141,7 @@ export default function TournamentDashboard() {
         if (tournamentId) {
             loadData()
         }
-    }, [tournamentId, fetcher, router])
+    }, [tournamentId, fetcher, router, user?.userId, user?.isOwner])
 
     const handleLogout = async () => {
         await logout()
@@ -125,18 +150,20 @@ export default function TournamentDashboard() {
     if (loading) {
         return (
             <div className="mobile-container pb-24">
-                <div className="flex items-center gap-4 mb-8">
+                <div className="flex items-center gap-4 mb-6 pt-2">
                     <div className="h-10 w-10 bg-slate-100 rounded-full animate-pulse" />
-                    <div className="h-8 bg-slate-100 rounded-lg w-48 animate-pulse" />
+                    <div className="flex-1">
+                        <div className="h-6 bg-slate-100 rounded-lg w-40 animate-pulse mb-2" />
+                        <div className="h-3 bg-slate-100 rounded w-24 animate-pulse" />
+                    </div>
                 </div>
-                <div className="stats-grid mb-6">
+                <div className="space-y-3 mb-6">
+                    <div className="h-20 bg-slate-100 rounded-2xl animate-pulse" />
+                    <div className="h-20 bg-slate-100 rounded-2xl animate-pulse" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
                     {[1, 2, 3, 4].map((i) => (
                         <div key={i} className="h-24 bg-slate-100 rounded-2xl animate-pulse" />
-                    ))}
-                </div>
-                <div className="space-y-4">
-                    {[1, 2].map((i) => (
-                        <div key={i} className="h-32 bg-slate-100 rounded-2xl animate-pulse" />
                     ))}
                 </div>
             </div>
@@ -163,28 +190,23 @@ export default function TournamentDashboard() {
         )
     }
 
-    if (!tournament || !analytics) return null
-
-    const navItems = [
-        { label: "Clubs", icon: Users, href: `/tournament/${tournamentId}/clubs` },
-        { label: "Players", icon: UserCircle, href: `/tournament/${tournamentId}/players` },
-        { label: "Leaderboards", icon: Trophy, href: `/tournament/${tournamentId}/leaderboards` },
-        { label: "Alerts", icon: Bell, href: `/tournament/${tournamentId}/notifications` },
-    ]
+    if (!tournament) return null
 
     const drawerItems = [
         { label: "Tournament Home", icon: Home, href: `/tournament/${tournamentId}` },
-        { label: "Admin Panel", icon: Shield, href: `/tournament/${tournamentId}/admin` },
-        { label: "Settings", icon: Settings, href: `/tournament/${tournamentId}/settings` },
+        ...(isAdmin ? [{ label: "Admin Panel", icon: Shield, href: `/tournament/${tournamentId}/admin` }] : []),
+        { label: "Settings", icon: Settings, href: `/tournament/${tournamentId}/admin/settings` },
     ]
 
-    function Shield({ size }: { size: number }) {
-        return <Users size={size} className="text-slate-600" />
-    }
+    const primaryActions = [
+        { label: "Clubs", icon: Users, href: `/tournament/${tournamentId}/clubs`, color: "bg-blue-50 text-blue-600" },
+        { label: "Players", icon: UserCircle, href: `/tournament/${tournamentId}/players`, color: "bg-emerald-50 text-emerald-600" },
+        { label: "Leaderboards", icon: Trophy, href: `/tournament/${tournamentId}/leaderboards`, color: "bg-amber-50 text-amber-600" },
+        { label: "Transactions", icon: Receipt, href: `/tournament/${tournamentId}/transactions`, color: "bg-purple-50 text-purple-600" },
+    ]
 
     return (
         <div className="flex flex-col min-h-screen bg-slate-50">
-            {/* Drawer Overlay */}
             {isDrawerOpen && (
                 <div
                     className="fixed inset-0 bg-black/40 z-50 transition-opacity"
@@ -192,7 +214,6 @@ export default function TournamentDashboard() {
                 />
             )}
 
-            {/* Side Drawer */}
             <div className={`fixed top-0 left-0 bottom-0 w-72 bg-white z-50 transform transition-transform duration-300 ease-in-out shadow-2xl ${isDrawerOpen ? 'translate-x-0' : '-translate-x-full'}`}>
                 <div className="p-6 h-full flex flex-col">
                     <div className="flex items-center justify-between mb-8">
@@ -226,10 +247,8 @@ export default function TournamentDashboard() {
                 </div>
             </div>
 
-            {/* Main Content */}
             <div className="mobile-container !bg-transparent pb-32">
-                {/* Header */}
-                <header className="flex items-center justify-between mb-8 pt-2">
+                <header className="flex items-center justify-between mb-6 pt-2">
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => router.push("/tournaments")}
@@ -241,8 +260,8 @@ export default function TournamentDashboard() {
                             <h1 className="text-xl font-bold text-slate-900 leading-tight">
                                 {tournament.tournament_name}
                             </h1>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                                Tournament Dashboard
+                            <p className="text-xs text-slate-500">
+                                {analytics?.total_clubs || 0} clubs · {analytics?.total_players || 0} players
                             </p>
                         </div>
                     </div>
@@ -254,110 +273,154 @@ export default function TournamentDashboard() {
                     </button>
                 </header>
 
-                {/* Quick Stats */}
-                <section className="stats-grid mb-6">
-                    <div className="card flex flex-col justify-between">
-                        <div className="w-8 h-8 rounded-lg bg-blue-100 flex items-center justify-center text-blue-600 mb-2">
-                            <Users size={16} />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-900">{analytics.total_clubs}</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Clubs</p>
-                        </div>
-                    </div>
-
-                    <div className="card flex flex-col justify-between">
-                        <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-600 mb-2">
-                            <UserCircle size={16} />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-900">{analytics.total_players}</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Players</p>
-                        </div>
-                    </div>
-
-                    <div className="card flex flex-col justify-between">
-                        <div className="w-8 h-8 rounded-lg bg-amber-100 flex items-center justify-center text-amber-600 mb-2">
-                            <Wallet size={16} />
-                        </div>
-                        <div>
-                            <p className="text-xl font-bold text-slate-900 tracking-tight">
-                                {analytics.total_money_in_circulation.toLocaleString()}
-                            </p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase whitespace-nowrap">Money</p>
-                        </div>
-                    </div>
-
-                    <div className="card flex flex-col justify-between">
-                        <div className="w-8 h-8 rounded-lg bg-purple-100 flex items-center justify-center text-purple-600 mb-2">
-                            <Activity size={16} />
-                        </div>
-                        <div>
-                            <p className="text-2xl font-bold text-slate-900">{analytics.active_users}</p>
-                            <p className="text-[10px] font-bold text-slate-400 uppercase">Active</p>
-                        </div>
-                    </div>
-                </section>
-
-                {/* Your Club Quick Link */}
-                {userClub && (
+                {userClub ? (
                     <section className="mb-6">
-                        <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1 mb-3">Your Management</h2>
                         <Link
                             href={`/tournament/${tournamentId}/clubs/${userClub.club_id}`}
-                            className="card flex items-center justify-between bg-blue-600 text-white border-none shadow-lg shadow-blue-100 active:scale-[0.98] transition-all"
+                            className="block p-4 bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl shadow-lg shadow-blue-200 active:scale-[0.98] transition-all"
                         >
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white font-bold">
-                                    {userClub.club_number}
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-white font-bold text-lg">
+                                        {userClub.club_number}
+                                    </div>
+                                    <div className="text-white">
+                                        <p className="text-[10px] font-bold text-blue-100 uppercase tracking-wider">Your Club</p>
+                                        <p className="font-bold text-lg">{userClub.club_name}</p>
+                                        <p className="text-xs text-blue-100">Manage squad & finances</p>
+                                    </div>
                                 </div>
-                                <div>
-                                    <p className="text-[10px] font-bold text-blue-100 uppercase">Your Club</p>
-                                    <p className="font-bold text-lg">{userClub.club_name}</p>
-                                    <p className="text-xs text-blue-100">Manage squad & finances</p>
+                                <ChevronRight size={20} className="text-blue-200" />
+                            </div>
+                        </Link>
+                    </section>
+                ) : (
+                    <section className="mb-6">
+                        <div className="p-4 bg-slate-100 border border-slate-200 rounded-2xl">
+                            <div className="flex items-start gap-3">
+                                <div className="w-10 h-10 bg-slate-200 rounded-xl flex items-center justify-center">
+                                    <Users size={18} className="text-slate-500" />
+                                </div>
+                                <div className="flex-1">
+                                    <p className="font-semibold text-slate-700 text-sm">No club assigned</p>
+                                    <p className="text-xs text-slate-500 mt-0.5">
+                                        Ask an admin to assign you a club, or browse available clubs below.
+                                    </p>
                                 </div>
                             </div>
-                            <ChevronRight size={20} className="text-blue-200" />
+                        </div>
+                    </section>
+                )}
+
+                {isAdmin && (
+                    <section className="mb-6">
+                        <Link
+                            href={`/tournament/${tournamentId}/admin`}
+                            className="block p-4 bg-white border border-slate-200 rounded-2xl active:scale-[0.98] transition-all"
+                        >
+                            <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 bg-purple-50 rounded-xl flex items-center justify-center">
+                                        <Shield size={20} className="text-purple-600" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-slate-900">Admin Panel</p>
+                                        <p className="text-xs text-slate-500">Manage users, clubs & settings</p>
+                                    </div>
+                                </div>
+                                <ChevronRight size={18} className="text-slate-300" />
+                            </div>
                         </Link>
                     </section>
                 )}
 
-                {/* Leaderboard Snippets */}
-                <section className="space-y-4">
-                    <h2 className="text-sm font-bold text-slate-400 uppercase tracking-widest px-1">Highlights</h2>
-
-                    {analytics.top_club_by_balance && (
-                        <div className="card flex items-center justify-between group active:bg-slate-50 transition-colors">
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-amber-50 rounded-xl flex items-center justify-center text-amber-600 font-bold">
-                                    <Trophy size={20} />
+                <section className="mb-6">
+                    <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1 mb-3">
+                        Quick Actions
+                    </h2>
+                    <div className="grid grid-cols-2 gap-3">
+                        {primaryActions.map((action) => (
+                            <Link
+                                key={action.label}
+                                href={action.href}
+                                className="p-4 bg-white border border-slate-100 rounded-2xl active:scale-[0.97] transition-all min-h-[88px] flex flex-col justify-between"
+                            >
+                                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${action.color}`}>
+                                    <action.icon size={20} />
                                 </div>
-                                <div>
-                                    <p className="text-xs font-bold text-amber-600 uppercase">Richest Club</p>
-                                    <p className="font-bold text-slate-900">{analytics.top_club_by_balance.club_name}</p>
-                                    <p className="text-sm text-slate-500">{analytics.top_club_by_balance.balance.toLocaleString()} CR</p>
-                                </div>
-                            </div>
-                            <ChevronRight size={18} className="text-slate-300" />
-                        </div>
-                    )}
-
-                    {analytics.top_club_by_squad_value && (
-                        <div className="card flex items-center justify-between group active:bg-slate-50 transition-colors">
-                            <div className="flex items-center gap-4">
-                                <div className="w-12 h-12 bg-blue-50 rounded-xl flex items-center justify-center text-blue-600 font-bold">
-                                    <TrendingUp size={20} />
-                                </div>
-                                <div>
-                                    <p className="text-xs font-bold text-blue-600 uppercase">Top Squad Value</p>
-                                    <p className="font-bold text-slate-900">{analytics.top_club_by_squad_value.club_name}</p>
-                                    <p className="text-sm text-slate-500">{analytics.top_club_by_squad_value.squad_value.toLocaleString()} CR</p>
-                                </div>
-                            </div>
-                            <ChevronRight size={18} className="text-slate-300" />
-                        </div>
-                    )}
+                                <p className="font-bold text-slate-900 text-sm mt-2">{action.label}</p>
+                            </Link>
+                        ))}
+                    </div>
                 </section>
+
+                {analytics && (analytics.total_clubs > 0 || analytics.total_players > 0) && (
+                    <section className="mb-6">
+                        <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1 mb-3">
+                            Overview
+                        </h2>
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="p-4 bg-white border border-slate-100 rounded-2xl">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <Wallet size={14} className="text-slate-400" />
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase">Total Money</span>
+                                </div>
+                                <p className="text-lg font-bold text-slate-900">
+                                    {(analytics.total_money_in_circulation || 0).toLocaleString()}
+                                </p>
+                            </div>
+                            <div className="p-4 bg-white border border-slate-100 rounded-2xl">
+                                <div className="flex items-center gap-2 mb-2">
+                                    <BarChart3 size={14} className="text-slate-400" />
+                                    <span className="text-[10px] font-bold text-slate-400 uppercase">Active Users</span>
+                                </div>
+                                <p className="text-lg font-bold text-slate-900">
+                                    {analytics.active_users || 0}
+                                </p>
+                            </div>
+                        </div>
+                    </section>
+                )}
+
+                {analytics?.top_club_by_balance && (
+                    <section>
+                        <h2 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1 mb-3">
+                            Highlights
+                        </h2>
+                        <div className="space-y-3">
+                            <Link
+                                href={`/tournament/${tournamentId}/leaderboards`}
+                                className="block p-4 bg-white border border-slate-100 rounded-2xl active:scale-[0.98] transition-all"
+                            >
+                                <div className="flex items-center justify-between">
+                                    <div className="flex items-center gap-4">
+                                        <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center">
+                                            <Trophy size={18} className="text-amber-600" />
+                                        </div>
+                                        <div>
+                                            <p className="text-[10px] font-bold text-amber-600 uppercase">Richest Club</p>
+                                            <p className="font-semibold text-slate-900 text-sm">{analytics.top_club_by_balance.club_name}</p>
+                                            <p className="text-xs text-slate-500">{analytics.top_club_by_balance.balance.toLocaleString()} CR</p>
+                                        </div>
+                                    </div>
+                                    <ChevronRight size={16} className="text-slate-300" />
+                                </div>
+                            </Link>
+                        </div>
+                    </section>
+                )}
+
+                {!analytics?.total_clubs && !userClub && (
+                    <section className="py-8 text-center">
+                        <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                            <Trophy size={28} className="text-slate-400" />
+                        </div>
+                        <p className="font-semibold text-slate-700 mb-1">Getting started</p>
+                        <p className="text-sm text-slate-500 max-w-[240px] mx-auto">
+                            Explore the clubs and players to get familiar with the tournament.
+                        </p>
+                    </section>
+                )}
             </div>
 
             <BottomNav />

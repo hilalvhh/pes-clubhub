@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/providers/auth-provider"
 import { ArrowLeft, UserCircle, Wallet, TrendingUp, Send } from "lucide-react"
+import Link from "next/link"
 
 interface ClubOwner {
     user_id: string
