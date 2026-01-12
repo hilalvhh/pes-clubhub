@@ -235,7 +235,7 @@ export default function ClubDetailPage() {
         )
     }
 
-    const isClubOwner = club.owner?.user_id === user?.userId
+    const isClubOwner = !!(user?.userId && club.owner?.user_id === user?.userId)
     const isAdmin = user?.isOwner // Simple admin check based on existing role data
 
     return (

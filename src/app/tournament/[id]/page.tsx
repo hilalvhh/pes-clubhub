@@ -113,9 +113,9 @@ export default function TournamentDashboard() {
                 setAnalytics(analyticsData)
 
                 if (clubsData?.clubs && clubsData.clubs.length > 0) {
-                    const myClub = clubsData.clubs.find(
+                    const myClub = user?.userId ? clubsData.clubs.find(
                         (c: any) => c.owner?.user_id === user?.userId
-                    )
+                    ) : null
                     if (myClub) {
                         setUserClub({
                             club_id: myClub.club_id,
