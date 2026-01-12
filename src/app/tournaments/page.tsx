@@ -6,7 +6,7 @@ import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/providers/auth-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { Plus, Trophy, Users, Crown, Shield, User, ChevronRight } from "lucide-react"
+import { Plus, Trophy, Users, Crown, Shield, User, ChevronRight, LogOut } from "lucide-react"
 import Link from "next/link"
 
 interface Tournament {
@@ -127,7 +127,7 @@ export default function TournamentsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const api = useApi()
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
 
   useEffect(() => {
     const fetchTournaments = async () => {
@@ -145,6 +145,10 @@ export default function TournamentsPage() {
 
     fetchTournaments()
   }, [api])
+
+  const handleLogout = async () => {
+    await logout()
+  }
 
   const handleSelect = (id: string) => {
     router.push(`/tournament/${id}`)
@@ -180,11 +184,20 @@ export default function TournamentsPage() {
   return (
     <div className="mobile-container min-h-screen bg-slate-50 relative pb-24">
       <div className="p-4">
-        <header className="pt-2 pb-6">
-          <h1 className="text-2xl font-bold text-slate-900">Your Tournaments</h1>
-          <p className="text-slate-500 text-sm mt-1">
-            Choose a tournament to manage your club and compete
-          </p>
+        <header className="pt-2 pb-6 flex items-start justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">Your Tournaments</h1>
+            <p className="text-slate-500 text-sm mt-1">
+              Choose a tournament to manage your club and compete
+            </p>
+          </div>
+          <button
+            onClick={handleLogout}
+            className="p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm text-slate-600 active:scale-95 transition-all"
+            aria-label="Logout"
+          >
+            <LogOut size={20} />
+          </button>
         </header>
 
         {tournaments.length === 0 ? (

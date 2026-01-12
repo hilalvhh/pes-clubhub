@@ -265,12 +265,21 @@ export default function TournamentDashboard() {
                             </p>
                         </div>
                     </div>
-                    <button
-                        onClick={() => setIsDrawerOpen(true)}
-                        className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl shadow-sm active:scale-95 transition-transform"
-                    >
-                        <Menu size={20} className="text-slate-700" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={handleLogout}
+                            className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl shadow-sm active:scale-95 transition-transform"
+                            aria-label="Logout"
+                        >
+                            <LogOut size={20} className="text-slate-600" />
+                        </button>
+                        <button
+                            onClick={() => setIsDrawerOpen(true)}
+                            className="w-10 h-10 flex items-center justify-center bg-white border border-slate-200 rounded-xl shadow-sm active:scale-95 transition-transform"
+                        >
+                            <Menu size={20} className="text-slate-700" />
+                        </button>
+                    </div>
                 </header>
 
                 {userClub ? (
