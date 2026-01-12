@@ -6,7 +6,7 @@ import { useApi } from "@/hooks/use-api"
 import { useAuth } from "@/providers/auth-provider"
 import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
-import { Plus } from "lucide-react"
+import { Plus, Trophy, Users, Crown, Shield, User, ChevronRight } from "lucide-react"
 import Link from "next/link"
 
 interface Tournament {
@@ -15,6 +15,111 @@ interface Tournament {
   clubCount: number
   userRole: "owner" | "admin" | "user"
   assignedClubName?: string
+}
+
+function RoleBadge({ role }: { role: "owner" | "admin" | "user" }) {
+  const config = {
+    owner: {
+      bg: "bg-gradient-to-r from-purple-500 to-purple-600",
+      text: "text-white",
+      icon: Crown,
+      label: "Owner"
+    },
+    admin: {
+      bg: "bg-gradient-to-r from-blue-500 to-blue-600",
+      text: "text-white",
+      icon: Shield,
+      label: "Admin"
+    },
+    user: {
+      bg: "bg-slate-100",
+      text: "text-slate-600",
+      icon: User,
+      label: "Member"
+    }
+  }
+
+  const { bg, text, icon: Icon, label } = config[role]
+
+  return (
+    <span className={cn(
+      "inline-flex items-center gap-1 text-[10px] uppercase tracking-wider font-bold px-2 py-1 rounded-full",
+      bg, text
+    )}>
+      <Icon size={10} />
+      {label}
+    </span>
+  )
+}
+
+function TournamentCard({ tournament, onClick }: { tournament: Tournament; onClick: () => void }) {
+  const isJoined = tournament.userRole === "owner" || tournament.userRole === "admin" || !!tournament.assignedClubName
+
+  return (
+    <div
+      onClick={onClick}
+      className="p-4 bg-white border border-slate-100 rounded-2xl shadow-sm active:scale-[0.98] active:bg-slate-50 transition-all cursor-pointer min-h-[88px]"
+    >
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 mb-2">
+            <h3 className="font-bold text-base leading-tight truncate">{tournament.name}</h3>
+          </div>
+          
+          <div className="flex items-center gap-3 text-xs text-slate-500 mb-2">
+            <span className="inline-flex items-center gap-1">
+              <Users size={12} />
+              {tournament.clubCount} {tournament.clubCount === 1 ? "Club" : "Clubs"}
+            </span>
+          </div>
+
+          {tournament.assignedClubName && (
+            <div className="inline-flex items-center gap-1.5 px-2 py-1 bg-blue-50 rounded-lg">
+              <Trophy size={12} className="text-blue-600" />
+              <span className="text-xs font-medium text-blue-700 truncate max-w-[160px]">
+                {tournament.assignedClubName}
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <RoleBadge role={tournament.userRole} />
+          <ChevronRight size={18} className="text-slate-300" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function EmptyState({ 
+  title, 
+  description, 
+  showCreate,
+  isOwner 
+}: { 
+  title: string
+  description: string
+  showCreate?: boolean
+  isOwner?: boolean
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+      <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+        <Trophy size={28} className="text-slate-400" />
+      </div>
+      <p className="font-semibold text-slate-700 mb-1">{title}</p>
+      <p className="text-sm text-slate-500 max-w-[240px]">{description}</p>
+      {showCreate && isOwner && (
+        <Link
+          href="/tournaments/create"
+          className="mt-4 px-5 py-2.5 bg-blue-600 text-white text-sm font-semibold rounded-xl active:scale-95 transition-all"
+        >
+          Create Tournament
+        </Link>
+      )}
+    </div>
+  )
 }
 
 export default function TournamentsPage() {
@@ -33,7 +138,6 @@ export default function TournamentsPage() {
           setTournaments(data.tournaments || [])
         }
       } catch (error) {
-        // Error handled by useApi
       } finally {
         setIsLoading(false)
       }
@@ -46,78 +150,116 @@ export default function TournamentsPage() {
     router.push(`/tournament/${id}`)
   }
 
+  const joinedTournaments = tournaments.filter(
+    t => t.userRole === "owner" || t.userRole === "admin" || !!t.assignedClubName
+  )
+  const otherTournaments = tournaments.filter(
+    t => t.userRole === "user" && !t.assignedClubName
+  )
+
+  const canCreate = user?.isOwner
+
   if (isLoading) {
     return (
-      <div className="mobile-container p-4 space-y-4">
-        <div className="space-y-2">
-          <Skeleton className="h-8 w-48" />
-          <Skeleton className="h-4 w-64" />
-        </div>
-        <div className="space-y-3">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-2xl" />
-          ))}
+      <div className="mobile-container min-h-screen bg-slate-50">
+        <div className="p-4 space-y-4">
+          <div className="space-y-2 pt-2">
+            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-4 w-64" />
+          </div>
+          <div className="space-y-3 pt-4">
+            {[...Array(4)].map((_, i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+            ))}
+          </div>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="mobile-container p-4">
-      <header className="mb-6 px-1 flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-bold">Tournaments</h1>
-          <p className="text-gray-500 text-sm">Select a tournament to continue</p>
-        </div>
-        {user?.isOwner && (
-          <Link 
-            href="/tournaments/create"
-            className="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg active:scale-95 transition-all"
-          >
-            <Plus size={24} />
-          </Link>
-        )}
-      </header>
+    <div className="mobile-container min-h-screen bg-slate-50 relative pb-24">
+      <div className="p-4">
+        <header className="pt-2 pb-6">
+          <h1 className="text-2xl font-bold text-slate-900">Your Tournaments</h1>
+          <p className="text-slate-500 text-sm mt-1">
+            Choose a tournament to manage your club and compete
+          </p>
+        </header>
 
-      {tournaments.length === 0 ? (
-        <div className="flex flex-col items-center justify-center h-[50vh] text-gray-500">
-          <p className="font-medium">No tournaments available</p>
-        </div>
-      ) : (
-        <div className="space-y-3 pb-8">
-          {tournaments.map((t) => (
-            <div
-              key={t.id}
-              onClick={() => handleSelect(t.id)}
-              className="p-4 bg-white border border-gray-100 rounded-2xl shadow-sm active:scale-[0.98] transition-all cursor-pointer"
-            >
-              <div className="flex justify-between items-start mb-2">
-                <h3 className="font-bold text-lg leading-tight">{t.name}</h3>
-                <span className={cn(
-                  "text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full",
-                  t.userRole === "owner" ? "bg-purple-100 text-purple-700" :
-                  t.userRole === "admin" ? "bg-blue-100 text-blue-700" :
-                  "bg-gray-100 text-gray-700"
-                )}>
-                  {t.userRole}
-                </span>
-              </div>
-              
-              <div className="flex flex-col gap-1">
-                <p className="text-xs text-gray-500">
-                  {t.clubCount} {t.clubCount === 1 ? "Club" : "Clubs"}
+        {tournaments.length === 0 ? (
+          <EmptyState
+            title="No tournaments yet"
+            description="Create your first tournament or wait to be invited to one."
+            showCreate
+            isOwner={user?.isOwner}
+          />
+        ) : (
+          <div className="space-y-6">
+            {joinedTournaments.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-3 px-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Joined Tournaments
+                  </h2>
+                  <span className="text-xs text-slate-400">({joinedTournaments.length})</span>
+                </div>
+                <div className="space-y-3">
+                  {joinedTournaments.map((t) => (
+                    <TournamentCard
+                      key={t.id}
+                      tournament={t}
+                      onClick={() => handleSelect(t.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {otherTournaments.length > 0 && (
+              <section>
+                <div className="flex items-center gap-2 mb-3 px-1">
+                  <div className="w-1.5 h-1.5 rounded-full bg-slate-300" />
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    Other Tournaments
+                  </h2>
+                  <span className="text-xs text-slate-400">({otherTournaments.length})</span>
+                </div>
+                <div className="space-y-3">
+                  {otherTournaments.map((t) => (
+                    <TournamentCard
+                      key={t.id}
+                      tournament={t}
+                      onClick={() => handleSelect(t.id)}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+
+            {joinedTournaments.length === 0 && tournaments.length > 0 && (
+              <div className="bg-amber-50 border border-amber-100 rounded-xl p-4 mb-4">
+                <p className="text-sm text-amber-800 font-medium">
+                  You haven't joined any tournaments yet
                 </p>
-                {t.assignedClubName && (
-                  <div className="mt-1 pt-2 border-t border-gray-50">
-                    <p className="text-xs font-medium text-blue-600">
-                      Assigned: {t.assignedClubName}
-                    </p>
-                  </div>
-                )}
+                <p className="text-xs text-amber-600 mt-1">
+                  Tap a tournament below to explore, or ask an admin to assign you a club.
+                </p>
               </div>
-            </div>
-          ))}
-        </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {canCreate && (
+        <Link
+          href="/tournaments/create"
+          className="fixed bottom-6 right-6 w-14 h-14 bg-blue-600 text-white rounded-full flex items-center justify-center shadow-lg shadow-blue-300 active:scale-90 transition-all z-50"
+          aria-label="Create Tournament"
+        >
+          <Plus size={28} strokeWidth={2.5} />
+        </Link>
       )}
     </div>
   )
