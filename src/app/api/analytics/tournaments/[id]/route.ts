@@ -137,8 +137,8 @@ export async function GET(
             prisma.user.count({
                 where: {
                     OR: [
-                        { admins: { some: { tournamentId } } },
-                        { clubs: { some: { tournamentId } } },
+                        { adminRoles: { some: { tournamentId } } },
+                        { ownedClubs: { some: { tournamentId } } },
                     ],
                 },
             }),

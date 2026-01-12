@@ -46,7 +46,7 @@ function MoneyAdminGrantForm() {
             setLoading(true)
             setError(null)
 
-            const response = await fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=100`)
+            const response = await fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
 
             if (response.status === 401) {
                 router.push("/login")

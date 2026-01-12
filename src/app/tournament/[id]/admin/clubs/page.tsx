@@ -51,7 +51,7 @@ export default function ClubAssignmentPage() {
 
             const [clubsRes, usersRes] = await Promise.all([
                 fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`),
-                fetcher(`/api/admin/users?tournament_id=${tournamentId}&limit=100`)
+                fetcher(`/api/admin/users?tournament_id=${tournamentId}&limit=50`)
             ])
 
             if (clubsRes.status === 401 || usersRes.status === 401) {
