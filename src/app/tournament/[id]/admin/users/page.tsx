@@ -198,7 +198,7 @@ export default function UserManagementPage() {
                                         }`}>
                                         {user.status}
                                     </span>
-                                    {user.roles.includes('admin') && (
+                                    {user.roles?.includes('admin') && (
                                         <span className="text-xs px-2 py-1 rounded bg-blue-50 text-blue-700">
                                             Admin
                                         </span>
@@ -226,7 +226,7 @@ export default function UserManagementPage() {
                                 </button>
                             )}
 
-                            {user.roles.includes('admin') ? (
+                            {user.roles?.includes('admin') ? (
                                 <button
                                     onClick={() => handleRoleChange(user.user_id, 'user')}
                                     className="flex-1 px-3 py-2 text-sm bg-slate-100 text-slate-600 rounded-lg hover:bg-slate-200 flex items-center justify-center gap-2"

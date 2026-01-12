@@ -139,16 +139,32 @@ export async function GET(request: NextRequest) {
         // Format Response
         // ============================================
 
-        const formattedUsers = users.map((u: typeof users[number]) => ({
-            user_id: u.id,
-            username: u.username,
-            email: u.email,
-            role: u.ownerPermission ? 'owner' : 'user',
-            status: 'active', // Placeholder (status not in schema)
-            email_verified: u.emailVerified,
-            created_at: u.createdAt,
-            last_login_at: u.lastLoginAt,
-        }));
+        const tournamentId = getQueryParam(request, 'tournament_id', false);
+
+        // Fetch admins for the current tournament to mark them in the list
+        const tournamentAdmins = tournamentId ? await prisma.admin.findMany({
+            where: { tournamentId },
+            select: { userId: true }
+        }) : [];
+
+        const adminUserIdSet = new Set(tournamentAdmins.map(a => a.userId));
+
+        const formattedUsers = users.map((u: typeof users[number]) => {
+            const roles = [];
+            if (u.ownerPermission) roles.push('owner');
+            if (adminUserIdSet.has(u.id)) roles.push('admin');
+            
+            return {
+                user_id: u.id,
+                username: u.username,
+                email: u.email,
+                roles: roles.length > 0 ? roles : ['user'],
+                status: 'ACTIVE', // Match frontend expected case 'ACTIVE'
+                email_verified: u.emailVerified,
+                created_at: u.createdAt,
+                last_login_at: u.lastLoginAt,
+            };
+        });
 
         const totalPages = Math.ceil(total / limit);
 
