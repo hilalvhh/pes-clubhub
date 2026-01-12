@@ -3,9 +3,10 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserCircle, Award, DollarSign, Shield, ChevronRight } from "lucide-react"
+import { ArrowLeft, UserCircle, Award, DollarSign, Shield, ChevronRight, Trash2, ArrowRightLeft, X, AlertTriangle } from "lucide-react"
 import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
+import { useAuth } from "@/providers/auth-provider"
 
 interface Player {
     player_id: string
@@ -22,64 +23,121 @@ interface Player {
     created_at: string
 }
 
+interface Club {
+    club_id: string
+    club_name: string
+    club_number: number
+}
+
 export default function PlayerDetailPage() {
     const params = useParams()
     const router = useRouter()
     const fetcher = useApi()
+    const { user } = useAuth()
 
     const tournamentId = params.id as string
     const playerId = params.playerId as string
 
     const [player, setPlayer] = useState<Player | null>(null)
+    const [clubs, setClubs] = useState<Club[]>([])
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState<string | null>(null)
+    const [isAdmin, setIsAdmin] = useState(false)
+
+    // Action states
+    const [showTransferModal, setShowTransferModal] = useState(false)
+    const [showDeleteModal, setShowDeleteModal] = useState(false)
+    const [isTransferring, setIsTransferring] = useState(false)
+    const [isDeleting, setIsDeleting] = useState(false)
+    const [targetClubId, setTargetClubId] = useState("")
 
     useEffect(() => {
-        loadPlayer()
+        loadData()
     }, [playerId, tournamentId])
 
-    async function loadPlayer() {
+    async function loadData() {
         try {
             setLoading(true)
             setError(null)
 
-            const response = await fetcher(
-                `/api/players?tournament_id=${tournamentId}&limit=100`
-            )
+            const [playerRes, clubsRes] = await Promise.all([
+                fetcher(`/api/players/${playerId}?tournament_id=${tournamentId}`),
+                fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
+            ])
 
-            if (response.status === 401) {
+            if (playerRes.status === 401) {
                 router.push("/login")
                 return
             }
 
-            if (response.status === 403) {
-                setError("Access denied")
+            if (!playerRes.ok) {
+                setError("Failed to load player")
                 return
             }
 
-            if (response.status === 404) {
-                setError("Not found")
-                return
+            const playerData = await playerRes.json()
+            setPlayer(playerData)
+
+            if (clubsRes.ok) {
+                const clubsData = await clubsRes.json()
+                const clubsList = clubsData.clubs || []
+                setClubs(clubsList)
+
+                if (clubsList.length > 1 || user?.isOwner) {
+                    setIsAdmin(true)
+                }
             }
-
-            if (!response.ok) {
-                setError("Failed to load")
-                return
-            }
-
-            const data = await response.json()
-            const foundPlayer = data.players?.find((p: Player) => p.player_id === playerId)
-
-            if (!foundPlayer) {
-                setError("Not found")
-                return
-            }
-
-            setPlayer(foundPlayer)
         } catch (err) {
             setError("Failed to load")
         } finally {
             setLoading(false)
+        }
+    }
+
+    async function handleTransfer() {
+        if (!targetClubId) return
+        try {
+            setIsTransferring(true)
+            const response = await fetcher('/api/players/transfer', {
+                method: 'POST',
+                body: JSON.stringify({
+                    player_id: playerId,
+                    to_club_id: targetClubId,
+                    tournament_id: tournamentId
+                })
+            })
+
+            if (response.ok) {
+                setShowTransferModal(false)
+                loadData()
+            } else {
+                const data = await response.json()
+                alert(data.error || "Transfer failed")
+            }
+        } catch (err) {
+            alert("An error occurred")
+        } finally {
+            setIsTransferring(false)
+        }
+    }
+
+    async function handleDelete() {
+        try {
+            setIsDeleting(true)
+            const response = await fetcher(`/api/players/${playerId}?tournament_id=${tournamentId}`, {
+                method: 'DELETE'
+            })
+
+            if (response.ok) {
+                router.push(`/tournament/${tournamentId}/players`)
+            } else {
+                const data = await response.json()
+                alert(data.error || "Delete failed")
+            }
+        } catch (err) {
+            alert("An error occurred")
+        } finally {
+            setIsDeleting(false)
         }
     }
 
@@ -126,7 +184,7 @@ export default function PlayerDetailPage() {
     }
 
     return (
-        <div className="mobile-container pb-24">
+        <div className="mobile-container pb-32">
             {/* Header */}
             <header className="flex items-center gap-3 mb-6">
                 <button
@@ -136,73 +194,197 @@ export default function PlayerDetailPage() {
                     <ArrowLeft size={24} />
                 </button>
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">{player.player_name}</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 truncate max-w-[200px]">{player.player_name}</h1>
                     <p className="text-sm text-slate-500">Player Details</p>
                 </div>
             </header>
 
             {/* Player Info Card */}
-            <div className="card mb-4">
-                <div className="flex items-center gap-4 mb-4">
-                    <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center text-blue-600">
-                        <UserCircle size={32} />
-                    </div>
-                    <div>
-                        <h2 className="text-xl font-bold text-slate-900">{player.player_name}</h2>
-                        <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${getPositionColor(player.position)}`}>
-                            {player.position}
-                        </span>
-                    </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-purple-50 rounded-lg flex items-center justify-center text-purple-600">
-                            <Award size={20} />
+            <div className="card mb-4 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-50 rounded-full -mr-16 -mt-16 opacity-50" />
+                <div className="relative z-10">
+                    <div className="flex items-center gap-4 mb-6">
+                        <div className="w-16 h-16 bg-blue-100 rounded-2xl flex items-center justify-center text-blue-600">
+                            <UserCircle size={32} />
                         </div>
                         <div>
-                            <p className="text-xs text-slate-500">Rating</p>
-                            <p className="text-lg font-bold text-slate-900">{player.rating}</p>
+                            <h2 className="text-xl font-bold text-slate-900">{player.player_name}</h2>
+                            <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${getPositionColor(player.position)}`}>
+                                {player.position}
+                            </span>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-emerald-50 rounded-lg flex items-center justify-center text-emerald-600">
-                            <DollarSign size={20} />
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                            <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center text-purple-600">
+                                <Award size={20} />
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-bold text-slate-400 uppercase">Rating</p>
+                                <p className="text-lg font-bold text-slate-900">{player.rating}</p>
+                            </div>
                         </div>
-                        <div>
-                            <p className="text-xs text-slate-500">Fee</p>
-                            <p className="text-lg font-bold text-slate-900">
-                                {player.transfer_fee.toLocaleString()}
-                            </p>
+
+                        <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-xl">
+                            <div className="w-10 h-10 bg-emerald-100 rounded-lg flex items-center justify-center text-emerald-600">
+                                <DollarSign size={20} />
+                            </div>
+                            <div>
+                                <p className="text-[10px] font-bold text-slate-400 uppercase">Value</p>
+                                <p className="text-lg font-bold text-slate-900">
+                                    {player.transfer_fee.toLocaleString()}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
             {/* Club Info Card */}
-            <Link 
+            <Link
                 href={`/tournament/${tournamentId}/clubs/${player.club.club_id}`}
-                className="card block active:scale-[0.98] transition-all"
+                className="card block active:scale-[0.98] transition-all mb-6"
             >
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-blue-50 rounded-lg flex items-center justify-center text-blue-600">
-                            <Shield size={20} />
+                    <div className="flex items-center gap-4">
+                        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold">
+                            {player.club.club_number}
                         </div>
                         <div>
-                            <p className="text-xs text-slate-500">Current Club</p>
+                            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Current Club</p>
                             <p className="text-lg font-bold text-slate-900">{player.club.club_name}</p>
-                            <p className="text-sm text-slate-500">Club #{player.club.club_number}</p>
                         </div>
                     </div>
                     <ChevronRight size={20} className="text-slate-300" />
                 </div>
             </Link>
 
-            {/* Created Date (optional) */}
+            {/* Admin Actions */}
+            {isAdmin && (
+                <div className="space-y-3">
+                    <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">Management</h3>
+                    <div className="grid grid-cols-2 gap-3">
+                        <button
+                            onClick={() => setShowTransferModal(true)}
+                            className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl active:scale-95 transition-all text-blue-600 gap-2"
+                        >
+                            <ArrowRightLeft size={24} />
+                            <span className="text-sm font-bold">Transfer</span>
+                        </button>
+                        <button
+                            onClick={() => setShowDeleteModal(true)}
+                            className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl active:scale-95 transition-all text-red-600 gap-2"
+                        >
+                            <Trash2 size={24} />
+                            <span className="text-sm font-bold">Delete</span>
+                        </button>
+                    </div>
+                </div>
+            )}
+
+            {/* Transfer Modal */}
+            {showTransferModal && (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+                    <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-in slide-in-from-bottom duration-300">
+                        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white">
+                            <h2 className="text-xl font-bold text-slate-900">Transfer Player</h2>
+                            <button
+                                onClick={() => setShowTransferModal(false)}
+                                className="p-2 hover:bg-slate-50 rounded-full transition-colors"
+                            >
+                                <X size={20} className="text-slate-400" />
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-6">
+                            <div className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl">
+                                <div className="text-center flex-1">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">From</p>
+                                    <p className="font-bold text-slate-900 truncate">{player.club.club_name}</p>
+                                </div>
+                                <div className="px-4 text-blue-600">
+                                    <ArrowRightLeft size={20} />
+                                </div>
+                                <div className="text-center flex-1">
+                                    <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">To</p>
+                                    <p className="font-bold text-blue-600 truncate">
+                                        {clubs.find(c => c.club_id === targetClubId)?.club_name || "Select Club"}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-2">
+                                    Select Destination Club
+                                </label>
+                                <select
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    value={targetClubId}
+                                    onChange={e => setTargetClubId(e.target.value)}
+                                >
+                                    <option value="">Choose a club...</option>
+                                    {clubs.filter(c => c.club_id !== player.club.club_id).map(club => (
+                                        <option key={club.club_id} value={club.club_id}>
+                                            {club.club_name} (#{club.club_number})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="pt-2 flex flex-col gap-3">
+                                <button
+                                    onClick={handleTransfer}
+                                    disabled={isTransferring || !targetClubId}
+                                    className="w-full py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-100 active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    {isTransferring ? "Processing..." : "Confirm Transfer"}
+                                </button>
+                                <button
+                                    onClick={() => setShowTransferModal(false)}
+                                    className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Modal */}
+            {showDeleteModal && (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-6 text-center">
+                            <div className="w-16 h-16 bg-red-50 text-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <AlertTriangle size={32} />
+                            </div>
+                            <h2 className="text-xl font-bold text-slate-900 mb-2">Delete Player?</h2>
+                            <p className="text-slate-500 mb-6">
+                                Are you sure you want to delete <span className="font-bold text-slate-900">{player.player_name}</span>? This action cannot be undone.
+                            </p>
+                            <div className="flex flex-col gap-3">
+                                <button
+                                    onClick={handleDelete}
+                                    disabled={isDeleting}
+                                    className="w-full py-4 bg-red-600 text-white font-bold rounded-2xl shadow-lg shadow-red-100 active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    {isDeleting ? "Deleting..." : "Yes, Delete Player"}
+                                </button>
+                                <button
+                                    onClick={() => setShowDeleteModal(false)}
+                                    className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
             {player.created_at && (
-                <div className="mt-4 text-center">
+                <div className="mt-8 text-center">
                     <p className="text-xs text-slate-400">
                         Added on {new Date(player.created_at).toLocaleDateString()}
                     </p>

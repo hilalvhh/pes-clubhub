@@ -3,8 +3,9 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserCircle, Filter, X } from "lucide-react"
+import { ArrowLeft, UserCircle, Filter, X, Plus } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
+import { useAuth } from "@/providers/auth-provider"
 import Link from "next/link"
 
 interface Player {
@@ -44,6 +45,7 @@ export default function PlayersPage() {
     const params = useParams()
     const router = useRouter()
     const fetcher = useApi()
+    const { user } = useAuth()
 
     const tournamentId = params.id as string
 
@@ -54,15 +56,27 @@ export default function PlayersPage() {
     const [loading, setLoading] = useState(true)
     const [loadingMore, setLoadingMore] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [isAdmin, setIsAdmin] = useState(false)
 
     const [currentPage, setCurrentPage] = useState(1)
     const [showFilters, setShowFilters] = useState(false)
+    const [showCreateModal, setShowCreateModal] = useState(false)
 
     // Filter states
     const [selectedClub, setSelectedClub] = useState<string>("")
     const [selectedPosition, setSelectedPosition] = useState<string>("")
     const [minRating, setMinRating] = useState<string>("")
     const [maxRating, setMaxRating] = useState<string>("")
+
+    // Create Player Form State
+    const [createForm, setCreateForm] = useState({
+        player_name: "",
+        position: "GK",
+        rating: 75,
+        transfer_fee: 0,
+        club_id: ""
+    })
+    const [isCreating, setIsCreating] = useState(false)
 
     useEffect(() => {
         loadClubs()
@@ -77,7 +91,13 @@ export default function PlayersPage() {
             const response = await fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
             if (response.ok) {
                 const data = await response.json()
-                setClubs(data.clubs || [])
+                const clubsList = data.clubs || []
+                setClubs(clubsList)
+
+                // Set admin status based on clubs visibility or owner status
+                if (clubsList.length > 1 || user?.isOwner) {
+                    setIsAdmin(true)
+                }
             }
         } catch (err) {
             // Silent fail - clubs filter will be empty
@@ -141,6 +161,39 @@ export default function PlayersPage() {
         } finally {
             setLoading(false)
             setLoadingMore(false)
+        }
+    }
+
+    async function handleCreatePlayer(e: React.FormEvent) {
+        e.preventDefault()
+        try {
+            setIsCreating(true)
+            const response = await fetcher('/api/players', {
+                method: 'POST',
+                body: JSON.stringify({
+                    ...createForm,
+                    tournament_id: tournamentId
+                })
+            })
+
+            if (response.ok) {
+                setShowCreateModal(false)
+                setCreateForm({
+                    player_name: "",
+                    position: "GK",
+                    rating: 75,
+                    transfer_fee: 0,
+                    club_id: ""
+                })
+                loadPlayers(1, true)
+            } else {
+                const data = await response.json()
+                alert(data.error || "Failed to create player")
+            }
+        } catch (err) {
+            alert("An error occurred")
+        } finally {
+            setIsCreating(false)
         }
     }
 
@@ -216,12 +269,22 @@ export default function PlayersPage() {
                         </p>
                     </div>
                 </div>
-                <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className={`p-2 rounded-lg transition-colors ${hasActiveFilters ? 'bg-blue-50 text-blue-600' : 'bg-white text-slate-600'}`}
-                >
-                    <Filter size={20} />
-                </button>
+                <div className="flex items-center gap-2">
+                    {isAdmin && (
+                        <button
+                            onClick={() => setShowCreateModal(true)}
+                            className="p-2 bg-blue-600 text-white rounded-lg active:scale-95 transition-transform"
+                        >
+                            <Plus size={20} />
+                        </button>
+                    )}
+                    <button
+                        onClick={() => setShowFilters(!showFilters)}
+                        className={`p-2 rounded-lg transition-colors ${hasActiveFilters ? 'bg-blue-50 text-blue-600' : 'bg-white text-slate-600'}`}
+                    >
+                        <Filter size={20} />
+                    </button>
+                </div>
             </header>
 
             {/* Filter Panel */}
@@ -307,6 +370,119 @@ export default function PlayersPage() {
                                 />
                             </div>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Create Player Modal */}
+            {showCreateModal && (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+                    <div className="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl shadow-xl overflow-hidden animate-in slide-in-from-bottom duration-300">
+                        <div className="p-6 border-b border-slate-100 flex items-center justify-between bg-white sticky top-0">
+                            <h2 className="text-xl font-bold text-slate-900">Create New Player</h2>
+                            <button
+                                onClick={() => setShowCreateModal(false)}
+                                className="p-2 hover:bg-slate-50 rounded-full transition-colors"
+                            >
+                                <X size={20} className="text-slate-400" />
+                            </button>
+                        </div>
+                        <form onSubmit={handleCreatePlayer} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">
+                                    Player Name
+                                </label>
+                                <input
+                                    type="text"
+                                    required
+                                    placeholder="e.g. Lionel Messi"
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    value={createForm.player_name}
+                                    onChange={e => setCreateForm({ ...createForm, player_name: e.target.value })}
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                                        Position
+                                    </label>
+                                    <select
+                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        value={createForm.position}
+                                        onChange={e => setCreateForm({ ...createForm, position: e.target.value })}
+                                    >
+                                        {POSITIONS.map(pos => (
+                                            <option key={pos} value={pos}>{pos}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1">
+                                        Rating
+                                    </label>
+                                    <input
+                                        type="number"
+                                        required
+                                        min="1"
+                                        max="99"
+                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        value={createForm.rating}
+                                        onChange={e => setCreateForm({ ...createForm, rating: parseInt(e.target.value) || 0 })}
+                                    />
+                                </div>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">
+                                    Transfer Fee
+                                </label>
+                                <input
+                                    type="number"
+                                    required
+                                    min="0"
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    value={createForm.transfer_fee}
+                                    onChange={e => setCreateForm({ ...createForm, transfer_fee: parseInt(e.target.value) || 0 })}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-1">
+                                    Initial Club
+                                </label>
+                                <select
+                                    required
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    value={createForm.club_id}
+                                    onChange={e => setCreateForm({ ...createForm, club_id: e.target.value })}
+                                >
+                                    <option value="">Select a club</option>
+                                    {clubs.map(club => (
+                                        <option key={club.club_id} value={club.club_id}>
+                                            {club.club_name} (#{club.club_number})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="pt-2 flex flex-col gap-3">
+                                <button
+                                    type="submit"
+                                    disabled={isCreating}
+                                    className="w-full py-4 bg-blue-600 text-white font-bold rounded-2xl shadow-lg shadow-blue-100 active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    {isCreating ? "Creating..." : "Create Player"}
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCreateModal(false)}
+                                    className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             )}
