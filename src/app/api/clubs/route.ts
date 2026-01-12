@@ -77,18 +77,8 @@ export async function GET(request: NextRequest) {
             tournamentId,
         };
 
-        // Non-admin users can only see their own club
-        if (!permissions.isAdmin && !permissions.isOwner) {
-            if (!permissions.clubId) {
-                // User has no club in this tournament
-                return successResponse({
-                    clubs: [],
-                    tournament_id: tournamentId,
-                });
-            }
-
-            whereClause.id = permissions.clubId;
-        }
+        // All users in the tournament can see all clubs
+        // (Access check already happened above with getTournamentPermissions)
 
         // ============================================
         // Query Clubs with Related Data

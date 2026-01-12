@@ -79,28 +79,29 @@ export default function PlayersPage() {
     const [isCreating, setIsCreating] = useState(false)
 
     useEffect(() => {
-        loadClubs()
+        loadTournamentAndClubs()
     }, [tournamentId])
 
-    useEffect(() => {
-        loadPlayers(1, true)
-    }, [tournamentId, selectedClub, selectedPosition, minRating, maxRating])
-
-    async function loadClubs() {
+    async function loadTournamentAndClubs() {
         try {
-            const response = await fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
-            if (response.ok) {
-                const data = await response.json()
-                const clubsList = data.clubs || []
-                setClubs(clubsList)
+            const [tournamentRes, clubsRes] = await Promise.all([
+                fetcher(`/api/tournaments/${tournamentId}`),
+                fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
+            ])
 
-                // Set admin status based on clubs visibility or owner status
-                if (clubsList.length > 1 || user?.isOwner) {
+            if (tournamentRes.ok) {
+                const tournamentData = await tournamentRes.json()
+                if (tournamentData.user_role === 'admin' || tournamentData.user_role === 'owner') {
                     setIsAdmin(true)
                 }
             }
+
+            if (clubsRes.ok) {
+                const data = await clubsRes.json()
+                setClubs(data.clubs || [])
+            }
         } catch (err) {
-            // Silent fail - clubs filter will be empty
+            // Silent fail
         }
     }
 

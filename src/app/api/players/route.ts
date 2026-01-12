@@ -377,63 +377,6 @@ export async function GET(request: NextRequest) {
         }
 
         // ============================================
-        // Determine Accessible Clubs
-        // ============================================
-
-        let accessibleClubIds: string[] = [];
-
-        if (!user.isOwner) {
-            // Get clubs owned by user
-            const ownedClubs = await prisma.club.findMany({
-                where: {
-                    ownerUserId: user.userId,
-                    ...(tournamentId && { tournamentId }),
-                },
-                select: { id: true },
-            });
-
-            // Get tournaments where user is admin
-            const adminTournaments = await prisma.admin.findMany({
-                where: { userId: user.userId },
-                select: { tournamentId: true },
-            });
-
-            const adminTournamentIds = adminTournaments.map((a: typeof adminTournaments[number]) => a.tournamentId);
-
-            if (adminTournamentIds.length > 0) {
-                const adminClubs = await prisma.club.findMany({
-                    where: {
-                        tournamentId: { in: adminTournamentIds },
-                        ...(tournamentId && { tournamentId }),
-                    },
-                    select: { id: true },
-                });
-
-                accessibleClubIds = [
-                    ...ownedClubs.map((c: typeof ownedClubs[number]) => c.id),
-                    ...adminClubs.map((c: typeof adminClubs[number]) => c.id),
-                ];
-
-                // Remove duplicates
-                accessibleClubIds = Array.from(new Set(accessibleClubIds));
-            } else {
-                accessibleClubIds = ownedClubs.map((c: typeof ownedClubs[number]) => c.id);
-            }
-
-            if (accessibleClubIds.length === 0) {
-                return successResponse({
-                    players: [],
-                    pagination: {
-                        page,
-                        limit,
-                        total: 0,
-                        total_pages: 0,
-                    },
-                });
-            }
-        }
-
-        // ============================================
         // Build WHERE Clause
         // ============================================
 
@@ -448,14 +391,7 @@ export async function GET(request: NextRequest) {
 
         // Club filter
         if (clubId) {
-            // Verify user has access to this club
-            if (!user.isOwner && !accessibleClubIds.includes(clubId)) {
-                return errorResponse('You do not have access to this club.', 403);
-            }
             whereClause.clubId = clubId;
-        } else if (!user.isOwner) {
-            // Non-owners can only see players in accessible clubs
-            whereClause.clubId = { in: accessibleClubIds };
         }
 
         // Position filter

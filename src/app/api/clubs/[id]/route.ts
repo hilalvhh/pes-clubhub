@@ -108,15 +108,8 @@ export async function GET(
             );
         }
 
-        // Non-admin users can only view their own club
-        if (!permissions.isAdmin && !permissions.isOwner) {
-            if (permissions.clubId !== club.id) {
-                return errorResponse(
-                    'You can only view your own club.',
-                    403
-                );
-            }
-        }
+        // All users in the tournament can see all clubs
+        // (Access check already happened above with getTournamentPermissions)
 
         // ============================================
         // Format Response
@@ -145,6 +138,7 @@ export async function GET(
                 last_reset: club.dailyPayLimit?.lastResetDate,
             },
             player_count: club._count.players,
+            user_role: permissions.isOwner ? "owner" : permissions.isAdmin ? "admin" : "user",
             is_active: club.ownerUserId !== null,
             created_at: club.createdAt,
             updated_at: club.updatedAt,

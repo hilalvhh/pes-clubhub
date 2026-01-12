@@ -236,7 +236,7 @@ export default function ClubDetailPage() {
     }
 
     const isClubOwner = !!(user?.userId && club.owner?.user_id === user?.userId)
-    const isAdmin = user?.isOwner // Simple admin check based on existing role data
+    const isAdmin = (club as any).user_role === 'admin' || (club as any).user_role === 'owner' || user?.isOwner
 
     return (
         <div className="mobile-container pb-24">

@@ -112,6 +112,11 @@ export default function TournamentDashboard() {
                 setTournament(tournamentData)
                 setAnalytics(analyticsData)
 
+                // Set user role based on API response
+                if (tournamentData.user_role === 'admin' || tournamentData.user_role === 'owner') {
+                    setIsAdmin(true)
+                }
+
                 if (clubsData?.clubs && clubsData.clubs.length > 0) {
                     const myClub = user?.userId ? clubsData.clubs.find(
                         (c: any) => c.owner?.user_id === user?.userId
@@ -123,13 +128,6 @@ export default function TournamentDashboard() {
                             club_number: myClub.club_number
                         })
                     }
-                    if (clubsData.clubs.length > 1 || user?.isOwner) {
-                        setIsAdmin(true)
-                    }
-                }
-
-                if (user?.isOwner) {
-                    setIsAdmin(true)
                 }
             } catch (err) {
                 setError("Failed to load")
