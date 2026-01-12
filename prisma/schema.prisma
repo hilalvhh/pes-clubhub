@@ -3,12 +3,10 @@
 
 generator client {
   provider = "prisma-client-js"
-  // Optimize for CockroachDB performance
-  previewFeatures = ["multiSchema"]
 }
 
 datasource db {
-  provider = "cockroachdb"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
