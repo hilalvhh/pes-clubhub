@@ -6,139 +6,146 @@ import { useApi } from "@/hooks/use-api"
 import { ArrowLeft, UserPlus, UserMinus, X, AlertTriangle, Edit2, Save } from "lucide-react"
 import { BottomNav as TournamentBottomNav } from "@/components/bottom-nav"
 
-interface Club {
-    club_id: string
-    club_name: string
-    club_number: number
-    owner: {
+    interface Club {
+        club_id: string
+        club_name: string
+        club_number: number
+        owner: {
+            user_id: string
+            username: string
+        } | null
+        balance: number
+        player_count: number
+    }
+
+    interface User {
         user_id: string
         username: string
-    } | null
-    balance: number
-    player_count: number
-}
+    }
 
-interface User {
-    user_id: string
-    username: string
-}
+    export default function ClubAssignmentPage() {
+        const params = useParams()
+        const router = useRouter()
+        const fetcher = useApi()
 
-export default function ClubAssignmentPage() {
-    const params = useParams()
-    const router = useRouter()
-    const fetcher = useApi()
+        const tournamentId = params.id as string
 
-    const tournamentId = params.id as string
+        const [clubs, setClubs] = useState<Club[]>([])
+        const [users, setUsers] = useState<User[]>([])
+        const [loading, setLoading] = useState(true)
+        const [error, setError] = useState<string | null>(null)
 
-    const [clubs, setClubs] = useState<Club[]>([])
-    const [users, setUsers] = useState<User[]>([])
-    const [loading, setLoading] = useState(true)
-    const [error, setError] = useState<string | null>(null)
+        // Unassign modal states
+        const [showUnassignModal, setShowUnassignModal] = useState(false)
+        const [isUnassigning, setIsUnassigning] = useState(false)
+        const [selectedClubId, setSelectedClubId] = useState<string | null>(null)
 
-    // Unassign modal states
-    const [showUnassignModal, setShowUnassignModal] = useState(false)
-    const [isUnassigning, setIsUnassigning] = useState(false)
-    const [selectedClubId, setSelectedClubId] = useState<string | null>(null)
-
-    // Edit Name states
-    const [editingClubId, setEditingClubId] = useState<string | null>(null)
-    const [newName, setNewName] = useState("")
-    const [isUpdatingName, setIsUpdatingName] = useState(false)
+        // Edit Name states
+        const [editingClubId, setEditingClubId] = useState<string | null>(null)
+        const [newName, setNewName] = useState("")
+        const [isUpdatingName, setIsUpdatingName] = useState(false)
 
 
-    useEffect(() => {
-        loadData()
-    }, [tournamentId])
+        useEffect(() => {
+            loadData()
+        }, [tournamentId])
 
-    async function loadData() {
-        try {
-            setLoading(true)
-            setError(null)
+        async function loadData() {
+            try {
+                setLoading(true)
+                setError(null)
 
-            const [clubsRes, usersRes] = await Promise.all([
-                fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`),
-                fetcher(`/api/admin/users?tournament_id=${tournamentId}&limit=50`)
-            ])
+                const [clubsRes, usersRes] = await Promise.all([
+                    fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`),
+                    fetcher(`/api/admin/users?tournament_id=${tournamentId}&limit=50`)
+                ])
 
-            if (clubsRes.status === 401 || usersRes.status === 401) {
-                router.push("/login")
-                return
-            }
+                if (clubsRes.status === 401 || usersRes.status === 401) {
+                    router.push("/login")
+                    return
+                }
 
-            if (clubsRes.status === 403 || usersRes.status === 403) {
-                setError("Access denied")
-                return
-            }
+                if (clubsRes.status === 403 || usersRes.status === 403) {
+                    setError("Access denied")
+                    return
+                }
 
-            if (!clubsRes.ok || !usersRes.ok) {
+                if (!clubsRes.ok || !usersRes.ok) {
+                    setError("Failed to load")
+                    return
+                }
+
+                const clubsData = await clubsRes.json()
+                const usersData = await usersRes.json()
+
+                setClubs(clubsData.clubs || [])
+                setUsers(usersData.users || [])
+            } catch (err) {
                 setError("Failed to load")
-                return
+            } finally {
+                setLoading(false)
             }
-
-            const clubsData = await clubsRes.json()
-            const usersData = await usersRes.json()
-
-            setClubs(clubsData.clubs || [])
-            setUsers(usersData.users || [])
-        } catch (err) {
-            setError("Failed to load")
-        } finally {
-            setLoading(false)
         }
-    }
 
-    async function handleAssign(clubId: string, userId: string) {
-        try {
-            const response = await fetcher("/api/clubs/assign", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ club_id: clubId, user_id: userId })
-            })
+        async function handleAssign(clubId: string, userId: string) {
+            try {
+                const response = await fetcher("/api/clubs/assign", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        tournament_id: tournamentId,
+                        club_id: clubId, 
+                        user_id: userId 
+                    })
+                })
 
-            if (response.ok) {
-                loadData()
+                if (response.ok) {
+                    loadData()
+                }
+            } catch (err) {
+                // Silent fail
             }
-        } catch (err) {
-            // Silent fail
         }
-    }
 
-    async function handleUpdateName(clubId: string) {
-        if (!newName.trim()) return
+        async function handleUpdateName(clubId: string) {
+            if (!newName.trim() || !clubId) return
 
-        try {
-            setIsUpdatingName(true)
-            const response = await fetcher(`/api/clubs/${clubId}`, {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ club_name: newName.trim() })
-            })
+            try {
+                setIsUpdatingName(true)
+                const response = await fetcher(`/api/clubs/${clubId}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ club_name: newName.trim() })
+                })
 
-            if (response.ok) {
-                setEditingClubId(null)
-                setNewName("")
-                loadData()
-            } else {
-                const data = await response.json()
-                setError(data.message || "Failed to update name")
+                if (response.ok) {
+                    setEditingClubId(null)
+                    setNewName("")
+                    loadData()
+                } else {
+                    const data = await response.json()
+                    setError(data.error || data.message || "Failed to update name")
+                }
+            } catch (err) {
+                setError("Failed to update name")
+            } finally {
+                setIsUpdatingName(false)
             }
-        } catch (err) {
-            setError("Failed to update name")
-        } finally {
-            setIsUpdatingName(false)
         }
-    }
 
-    async function handleUnassign() {
-        if (!selectedClubId) return
+        async function handleUnassign() {
+            if (!selectedClubId) return
 
-        try {
-            setIsUnassigning(true)
-            const response = await fetcher("/api/clubs/unassign", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ club_id: selectedClubId })
-            })
+            try {
+                setIsUnassigning(true)
+                const response = await fetcher("/api/clubs/unassign", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ 
+                        tournament_id: tournamentId,
+                        club_id: selectedClubId 
+                    })
+                })
 
             // Handle specific status codes
             if (response.status === 401) {

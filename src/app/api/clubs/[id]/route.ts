@@ -131,7 +131,7 @@ export async function GET(
             is_admin_club: club.isAdminClub,
             owner: club.owner
                 ? {
-                    userId: club.owner.id,
+                    user_id: club.owner.id,
                     username: club.owner.username,
                     email: club.owner.email,
                 }
