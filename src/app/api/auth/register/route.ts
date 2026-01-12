@@ -10,6 +10,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@prisma/client';
 import { hashPassword } from '@/lib/password';
+import { sendOTPEmail } from '@/lib/email';
 import {
     generateOTP,
     getOTPExpiry,
@@ -132,14 +133,18 @@ export async function POST(request: NextRequest) {
         // Send OTP Email
         // ============================================
 
-        // TODO: Integrate with email service (SendGrid, AWS SES, etc.)
-        // For now, log to console (DEVELOPMENT ONLY)
-        if (process.env.NODE_ENV === 'development') {
-            console.log(`[OTP] Email: ${user.email} | Code: ${otpCode}`);
+        // Send actual email via Resend
+        const emailResult = await sendOTPEmail(user.email, otpCode);
+        
+        if (!emailResult.success && process.env.NODE_ENV === 'production') {
+            console.error('Failed to send verification email in production:', emailResult.error);
+            // In production, we might want to fail the registration if email fails
+            // But for now, we'll continue so the user isn't stuck if it's a transient error
         }
 
-        // In production, send actual email:
-        // await sendOTPEmail(user.email, otpCode);
+        if (process.env.NODE_ENV === 'development') {
+            console.log(`[OTP DEBUG] Email: ${user.email} | Code: ${otpCode}`);
+        }
 
         // ============================================
         // Return Success

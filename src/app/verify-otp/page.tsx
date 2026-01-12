@@ -7,19 +7,49 @@ import { toast } from "sonner"
 
 function OTPContent() {
   const [otp, setOtp] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const email = searchParams.get("email")
-  const api = useApi()
+    const [isLoading, setIsLoading] = useState(false)
+    const [isResending, setIsResending] = useState(false)
+    const [countdown, setCountdown] = useState(0)
+    const router = useRouter()
+    const searchParams = useSearchParams()
+    const email = searchParams.get("email")
+    const api = useApi()
 
-  useEffect(() => {
-    if (!email) {
-      router.push("/login")
+    useEffect(() => {
+      if (countdown > 0) {
+        const timer = setTimeout(() => setCountdown(countdown - 1), 1000)
+        return () => clearTimeout(timer)
+      }
+    }, [countdown])
+
+    useEffect(() => {
+      if (!email) {
+        router.push("/login")
+      }
+    }, [email, router])
+
+    const handleResend = async () => {
+      if (isResending || countdown > 0) return
+      
+      setIsResending(true)
+      try {
+        const res = await api("/api/auth/resend-otp", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        })
+
+        if (res.ok) {
+          toast.success("A new code has been sent")
+          setCountdown(60) // 1 minute cooldown
+        }
+      } catch (error) {
+        // Error handled by useApi
+      } finally {
+        setIsResending(false)
+      }
     }
-  }, [email, router])
 
-  const handleVerify = async (e: React.FormEvent) => {
+    const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
     if (isLoading || otp.length !== 6) return
 
@@ -77,15 +107,24 @@ function OTPContent() {
           </button>
         </form>
 
-        <div className="text-center">
-          <button 
-            type="button"
-            onClick={() => router.back()}
-            className="text-sm font-medium text-gray-500"
-          >
-            Back
-          </button>
-        </div>
+          <div className="text-center space-y-4">
+            <button 
+              type="button"
+              onClick={handleResend}
+              disabled={isResending || countdown > 0}
+              className="text-sm font-medium text-blue-600 disabled:text-gray-400"
+            >
+              {countdown > 0 ? `Resend code in ${countdown}s` : "Resend code"}
+            </button>
+            <br />
+            <button 
+              type="button"
+              onClick={() => router.back()}
+              className="text-sm font-medium text-gray-500"
+            >
+              Back
+            </button>
+          </div>
       </div>
     </div>
   )
