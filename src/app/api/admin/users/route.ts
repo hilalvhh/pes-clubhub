@@ -33,7 +33,8 @@ export async function GET(request: NextRequest) {
         });
 
         const formattedUsers = users.map(u => ({
-            user_id: u.id,  // Changed from 'id' to 'user_id' to match frontend interface
+            id: u.id,       // Restored for home page and user management page
+            user_id: u.id,  // Kept for club assignment compatibility
             username: u.username,
             email: u.email,
             displayName: u.displayName,
