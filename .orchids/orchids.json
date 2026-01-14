@@ -6,6 +6,5 @@
     "npm install; npx next dev"
   ],
   "templateId": "nextjs",
-  "vercelProjectId": "prj_ZNihXJQp6BCXin4w7rKfmCfiDofm",
-  "deployedWithUserToken": false
+  "vercelProjectId": "prj_ZNihXJQp6BCXin4w7rKfmCfiDofm"
 }
