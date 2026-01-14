@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
         });
 
         const formattedUsers = users.map(u => ({
-            id: u.id,
+            user_id: u.id,  // Changed from 'id' to 'user_id' to match frontend interface
             username: u.username,
             email: u.email,
             displayName: u.displayName,
