@@ -112,7 +112,7 @@ export async function PATCH(
         const actionType = isBanning ? 'BAN_USER' : 'UNBAN_USER';
 
         await prisma.$transaction(
-            async (tx: Prisma.TransactionClient) => {
+            async (tx: any) => {
                 // Update user status
                 await tx.user.update({
                     where: { id: targetUserId },
