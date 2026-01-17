@@ -33,8 +33,12 @@ function OTPContent() {
       
       setIsResending(true)
       try {
+        if (!email) return
         const res = await api("/api/auth/resend-otp", {
           method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({ email }),
         })
 
@@ -55,8 +59,15 @@ function OTPContent() {
 
     setIsLoading(true)
     try {
+      if (!email) {
+        router.push("/login")
+        return
+      }
       const res = await api("/api/auth/verify-otp", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ email, otp_code: otp }),
       })
 

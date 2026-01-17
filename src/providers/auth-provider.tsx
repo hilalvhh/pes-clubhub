@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await fetch("/api/auth/logout", { method: "POST" })
+      await fetch("/api/auth/logout", { method: "POST", credentials: 'include' })
     } finally {
       setUser(null)
       setAccessToken(null)
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/auth/refresh", { method: "POST" })
+      const res = await fetch("/api/auth/refresh", { method: "POST", credentials: 'include' })
       if (res.ok) {
         const data = await res.json()
         

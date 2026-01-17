@@ -79,6 +79,7 @@ export default function ClubDetailPage() {
     const [loadingMoreTransactions, setLoadingMoreTransactions] = useState(false)
 
     useEffect(() => {
+        if (!clubId || !tournamentId) return
         loadClub()
         loadPlayers(1, true)
         loadTransactions(1, true)

@@ -47,6 +47,9 @@ export default function CreateTournamentPage() {
     try {
       const res = await api("/api/tournaments", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(formData)
       })
 
@@ -99,7 +102,12 @@ export default function CreateTournamentPage() {
             step="1"
             className="w-full h-2 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-blue-600"
             value={formData.club_count}
-            onChange={(e) => setFormData({ ...formData, club_count: parseInt(e.target.value) })}
+            onChange={(e) => {
+              const value = parseInt(e.target.value, 10)
+              if (!isNaN(value)) {
+                setFormData({ ...formData, club_count: value })
+              }
+            }}
           />
           <div className="flex justify-between text-[10px] text-gray-400 font-bold px-1">
             <span>2 CLUBS</span>

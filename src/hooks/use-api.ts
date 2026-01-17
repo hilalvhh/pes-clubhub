@@ -13,7 +13,7 @@ export function useApi() {
       headers.set("Authorization", `Bearer ${accessToken}`)
     }
 
-    let response = await fetch(path, { ...options, headers })
+    let response = await fetch(path, { ...options, headers, credentials: 'include' })
 
     const isAuthRoute = 
       path.includes("/api/auth/login") || 
@@ -25,7 +25,7 @@ export function useApi() {
       const newToken = await refresh()
       if (newToken) {
         headers.set("Authorization", `Bearer ${newToken}`)
-        response = await fetch(path, { ...options, headers })
+        response = await fetch(path, { ...options, headers, credentials: 'include' })
       } else {
         logout()
         toast.error("Session expired")

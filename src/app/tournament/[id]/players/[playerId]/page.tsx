@@ -52,6 +52,7 @@ export default function PlayerDetailPage() {
     const [targetClubId, setTargetClubId] = useState("")
 
     useEffect(() => {
+        if (!playerId || !tournamentId) return
         loadData()
     }, [playerId, tournamentId])
 

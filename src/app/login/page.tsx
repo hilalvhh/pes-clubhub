@@ -22,16 +22,21 @@ export default function LoginPage() {
     try {
       const res = await api("/api/auth/login", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ email, password }),
       })
 
-      const data = await res.json()
-
       if (res.ok) {
+        const data = await res.json()
         setAuth(data.user, data.accessToken)
         router.push("/tournaments")
-      } else if (res.status === 403 && data.requiresVerification) {
-        router.push(`/verify-otp?email=${encodeURIComponent(email)}`)
+      } else {
+        const data = await res.json().catch(() => ({}))
+        if (res.status === 403 && data.requiresVerification) {
+          router.push(`/verify-otp?email=${encodeURIComponent(email)}`)
+        }
       }
     } catch (error) {
       // Error already handled by useApi

@@ -21,6 +21,9 @@ export default function RegisterPage() {
     try {
       const res = await api("/api/auth/register", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({ username, email, password }),
       })
 
