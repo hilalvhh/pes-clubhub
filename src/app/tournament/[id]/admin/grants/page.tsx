@@ -3,7 +3,7 @@
 import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, Suspense } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, Banknote, Loader2 } from "lucide-react"
+import { ArrowLeft, Banknote, Loader2, Plus, Minus } from "lucide-react"
 import { toast } from "sonner"
 import { BottomNav } from "@/components/bottom-nav"
 
@@ -11,9 +11,10 @@ interface Club {
     club_id: string
     club_name: string
     club_number: number
+    balance?: number
 }
 
-function MoneyAdminGrantForm() {
+function MoneyAdminForm() {
     const params = useParams()
     const router = useRouter()
     const searchParams = useSearchParams()
@@ -21,13 +22,14 @@ function MoneyAdminGrantForm() {
 
     const tournamentId = params.id as string
     const initialClubId = searchParams.get("clubId") || ""
+    const initialMode = searchParams.get("mode") === "fine" ? "fine" : "grant"
 
     const [clubs, setClubs] = useState<Club[]>([])
     const [loading, setLoading] = useState(true)
     const [submitting, setSubmitting] = useState(false)
     const [error, setError] = useState<string | null>(null)
 
-    // Form state
+    const [mode, setMode] = useState<"grant" | "fine">(initialMode)
     const [selectedClubId, setSelectedClubId] = useState(initialClubId)
     const [amount, setAmount] = useState("")
     const [reason, setReason] = useState("")
@@ -80,7 +82,8 @@ function MoneyAdminGrantForm() {
 
         try {
             setSubmitting(true)
-            const response = await fetcher("/api/money/admin-grant", {
+            const endpoint = mode === "grant" ? "/api/money/admin-grant" : "/api/money/admin-fine"
+            const response = await fetcher(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
@@ -91,15 +94,19 @@ function MoneyAdminGrantForm() {
             })
 
             if (response.ok) {
-                toast.success("Money granted successfully")
+                toast.success(mode === "grant" ? "Money granted successfully" : "Fine issued successfully")
                 router.push(`/tournament/${tournamentId}/admin`)
+            } else {
+                const data = await response.json()
+                toast.error(data.error || "Operation failed")
             }
         } catch (err) {
-            // Generic error handled by useApi
         } finally {
             setSubmitting(false)
         }
     }
+
+    const selectedClub = clubs.find(c => c.club_id === selectedClubId)
 
     if (loading) {
         return (
@@ -134,7 +141,6 @@ function MoneyAdminGrantForm() {
 
     return (
         <div className="mobile-container pb-24">
-            {/* Header */}
             <header className="flex items-center gap-3 mb-6">
                 <button
                     onClick={() => router.push(`/tournament/${tournamentId}/admin`)}
@@ -143,15 +149,38 @@ function MoneyAdminGrantForm() {
                     <ArrowLeft size={24} />
                 </button>
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900">Financial Grants</h1>
-                    <p className="text-sm text-slate-500">Inject money into clubs</p>
+                    <h1 className="text-2xl font-bold text-slate-900">Financial Management</h1>
+                    <p className="text-sm text-slate-500">Grant or fine clubs</p>
                 </div>
             </header>
 
-            {/* Form */}
+            <div className="flex gap-2 mb-6 p-1 bg-slate-100 rounded-xl">
+                <button
+                    onClick={() => setMode("grant")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-bold transition-all ${
+                        mode === "grant"
+                            ? "bg-white text-emerald-600 shadow-sm"
+                            : "text-slate-500"
+                    }`}
+                >
+                    <Plus size={18} />
+                    Grant
+                </button>
+                <button
+                    onClick={() => setMode("fine")}
+                    className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-lg font-bold transition-all ${
+                        mode === "fine"
+                            ? "bg-white text-red-600 shadow-sm"
+                            : "text-slate-500"
+                    }`}
+                >
+                    <Minus size={18} />
+                    Fine
+                </button>
+            </div>
+
             <form onSubmit={handleSubmit} className="space-y-6">
                 <div className="card space-y-4">
-                    {/* Club Selector */}
                     <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
                             Select Club
@@ -171,13 +200,19 @@ function MoneyAdminGrantForm() {
                         </select>
                     </div>
 
-                    {/* Amount Input */}
+                    {selectedClub && selectedClub.balance !== undefined && (
+                        <div className="p-3 bg-slate-50 rounded-xl">
+                            <p className="text-xs font-bold text-slate-400 uppercase mb-1">Current Balance</p>
+                            <p className="text-lg font-bold text-slate-900">{selectedClub.balance.toLocaleString()}</p>
+                        </div>
+                    )}
+
                     <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
                             Amount
                         </label>
                         <div className="relative">
-                            <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
+                            <div className={`absolute left-4 top-1/2 -translate-y-1/2 ${mode === "grant" ? "text-emerald-500" : "text-red-500"}`}>
                                 <Banknote size={20} />
                             </div>
                             <input
@@ -193,7 +228,6 @@ function MoneyAdminGrantForm() {
                         </div>
                     </div>
 
-                    {/* Reason Textarea */}
                     <div>
                         <label className="block text-sm font-bold text-slate-900 mb-2">
                             Reason
@@ -201,28 +235,36 @@ function MoneyAdminGrantForm() {
                         <textarea
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="e.g. Tournament Prize, Correction"
+                            placeholder={mode === "grant" 
+                                ? "e.g. Tournament Prize, Correction" 
+                                : "e.g. Rule violation, Late submission"}
                             required
                             minLength={3}
                             rows={3}
                             className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 outline-none text-base resize-none"
                         />
+                        <p className="text-xs text-slate-500 mt-1">
+                            {mode === "fine" && "This reason will be shown to the club owner in their alerts."}
+                        </p>
                     </div>
                 </div>
 
-                {/* Submit Button */}
                 <button
                     type="submit"
                     disabled={submitting || !selectedClubId || !amount || reason.length < 3}
-                    className="w-full btn-primary h-14 text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-blue-100"
+                    className={`w-full h-14 text-lg font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg rounded-2xl transition-all active:scale-[0.98] ${
+                        mode === "grant"
+                            ? "bg-emerald-600 text-white shadow-emerald-100"
+                            : "bg-red-600 text-white shadow-red-100"
+                    }`}
                 >
                     {submitting ? (
                         <>
                             <Loader2 className="animate-spin" size={20} />
-                            Granting...
+                            {mode === "grant" ? "Granting..." : "Issuing Fine..."}
                         </>
                     ) : (
-                        "Confirm Grant"
+                        mode === "grant" ? "Confirm Grant" : "Issue Fine"
                     )}
                 </button>
             </form>
@@ -230,7 +272,7 @@ function MoneyAdminGrantForm() {
     )
 }
 
-export default function MoneyAdminGrantPage() {
+export default function MoneyAdminPage() {
     return (
         <Suspense fallback={
             <div className="mobile-container pb-24">
@@ -240,7 +282,7 @@ export default function MoneyAdminGrantPage() {
                 </div>
             </div>
         }>
-            <MoneyAdminGrantForm />
+            <MoneyAdminForm />
             <BottomNav />
         </Suspense>
     )
