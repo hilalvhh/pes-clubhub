@@ -145,7 +145,6 @@ function EmptyState({
 
 export default function TournamentsPage() {
   const [tournaments, setTournaments] = useState<Tournament[]>([])
-  const [systemUsers, setSystemUsers] = useState<any[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const router = useRouter()
   const api = useApi()
@@ -154,19 +153,10 @@ export default function TournamentsPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [tournamentsRes, usersRes] = await Promise.all([
-          api("/api/tournaments?page=1&limit=20"),
-          user?.isOwner ? api("/api/admin/users") : Promise.resolve(null)
-        ])
-
-        if (tournamentsRes.ok) {
-          const data = await tournamentsRes.json()
+        const res = await api("/api/tournaments?page=1&limit=20")
+        if (res.ok) {
+          const data = await res.json()
           setTournaments(data.tournaments || [])
-        }
-
-        if (usersRes && usersRes.ok) {
-          const data = await usersRes.json()
-          setSystemUsers(data.users?.slice(0, 3) || [])
         }
       } catch (error) {
       } finally {
@@ -175,7 +165,7 @@ export default function TournamentsPage() {
     }
 
     fetchData()
-  }, [api, user?.isOwner])
+  }, [api])
 
   const handleLogout = async () => {
     await logout()
@@ -263,61 +253,7 @@ export default function TournamentsPage() {
                 <LogOut size={20} />
               </button>
             </div>
-          </header>
-  
-          {user?.isOwner && systemUsers.length > 0 && (
-            <section className="mb-8">
-              <div className="flex items-center justify-between mb-4 px-1">
-                <div className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                  <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    System Users
-                  </h2>
-                </div>
-                <Link href="/tournaments/users" className="text-xs font-bold text-blue-600 hover:text-blue-700 transition-colors">
-                  Manage All
-                </Link>
-              </div>
-              <div className="grid grid-cols-1 gap-3">
-                {systemUsers.map((u) => (
-                  <div key={u.id} className="p-3 bg-white border border-slate-100 rounded-2xl shadow-sm flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm ${u.isOwner ? 'bg-purple-50 text-purple-600' : 'bg-blue-50 text-blue-600'}`}>
-                        {u.username.substring(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="font-bold text-slate-900 text-sm flex items-center gap-1">
-                          {u.username}
-                          {u.isOwner && <Crown size={12} className="text-amber-500" />}
-                        </p>
-                        <p className="text-[10px] text-slate-500">{u.email}</p>
-                      </div>
-                    </div>
-                    {!u.isOwner && (
-                      <button
-                        onClick={async () => {
-                          if (confirm(`Promote ${u.username} to Owner?`)) {
-                            const res = await api(`/api/admin/users/${u.id}/role`, {
-                              method: "PATCH",
-                              body: JSON.stringify({ role: "owner" })
-                            })
-                            if (res.ok) {
-                              setSystemUsers(prev => prev.map(usr => usr.id === u.id ? { ...usr, isOwner: true } : usr))
-                              alert("User promoted successfully")
-                            }
-                          }
-                        }}
-                        className="p-2 text-slate-400 hover:text-amber-500 hover:bg-amber-50 rounded-xl transition-all"
-                        title="Promote to Owner"
-                      >
-                        <Crown size={16} />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+</header>
 
 
         {tournaments.length === 0 ? (
