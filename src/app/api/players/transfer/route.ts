@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
             player_id: string;
             from_club_id: string;
             to_club_id: string;
+            transfer_fee?: number;
         }>(request);
 
         validateRequiredFields(body, ['player_id', 'from_club_id', 'to_club_id']);
@@ -51,6 +52,7 @@ export async function POST(request: NextRequest) {
         let playerId: string;
         let fromClubId: string;
         let toClubId: string;
+        const customTransferFee = body.transfer_fee;
 
         try {
             playerId = validateUUID(body.player_id, 'Player ID');
@@ -187,8 +189,9 @@ export async function POST(request: NextRequest) {
             return errorResponse('To club daily limit not initialized.', 500);
         }
 
-        const transferFee = new Decimal(player.transferFee);
-
+        // Use custom transfer fee if provided by admin/owner, otherwise use player's default
+        let transferFee = new Decimal(player.transferFee);
+        
         // ============================================
         // Authorization Check
         // ============================================
@@ -205,6 +208,14 @@ export async function POST(request: NextRequest) {
             });
 
             isAdminOrOwner = !!adminCheck;
+        }
+
+        // Only admins/owners can set custom transfer fee
+        if (customTransferFee !== undefined && customTransferFee !== null && isAdminOrOwner) {
+            if (customTransferFee < 0) {
+                return errorResponse('Transfer fee cannot be negative.', 400);
+            }
+            transferFee = new Decimal(customTransferFee);
         }
 
         // If not admin/owner, must own to_club (buyer)

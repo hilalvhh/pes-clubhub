@@ -50,6 +50,7 @@ export default function PlayerDetailPage() {
     const [isTransferring, setIsTransferring] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
     const [targetClubId, setTargetClubId] = useState("")
+    const [customTransferFee, setCustomTransferFee] = useState<string>("")
 
     useEffect(() => {
         if (!playerId || !tournamentId) return
@@ -104,13 +105,17 @@ export default function PlayerDetailPage() {
         if (!targetClubId) return
         try {
             setIsTransferring(true)
+            const transferData: any = {
+                player_id: playerId,
+                from_club_id: player?.club?.club_id,
+                to_club_id: targetClubId
+            }
+            if (isAdmin && customTransferFee !== "") {
+                transferData.transfer_fee = parseFloat(customTransferFee)
+            }
             const response = await fetcher('/api/players/transfer', {
                 method: 'POST',
-                body: JSON.stringify({
-                    player_id: playerId,
-                    from_club_id: player?.club?.club_id,
-                    to_club_id: targetClubId
-                })
+                body: JSON.stringify(transferData)
             })
 
             if (response.ok) {
@@ -350,6 +355,23 @@ export default function PlayerDetailPage() {
                                     ))}
                                 </select>
                             </div>
+
+                            {isAdmin && (
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-2">
+                                        Transfer Fee (Optional)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                        placeholder={`Default: ${player.transfer_fee.toLocaleString()}`}
+                                        value={customTransferFee}
+                                        onChange={e => setCustomTransferFee(e.target.value)}
+                                        min="0"
+                                    />
+                                    <p className="text-xs text-slate-500 mt-1">Leave empty to use default player value</p>
+                                </div>
+                            )}
 
                             <div className="pt-2 flex flex-col gap-3">
                                 <button
