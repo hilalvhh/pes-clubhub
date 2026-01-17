@@ -108,8 +108,8 @@ export default function PlayerDetailPage() {
                 method: 'POST',
                 body: JSON.stringify({
                     player_id: playerId,
-                    to_club_id: targetClubId,
-                    tournament_id: tournamentId
+                    from_club_id: player?.club?.club_id,
+                    to_club_id: targetClubId
                 })
             })
 
