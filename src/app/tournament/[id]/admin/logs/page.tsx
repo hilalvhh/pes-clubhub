@@ -3,27 +3,34 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, FileText } from "lucide-react"
+import { ArrowLeft, FileText, CheckCircle, XCircle, Clock } from "lucide-react"
 import { BottomNav } from "@/components/bottom-nav"
 
 interface AuditLog {
     id: string
-    action_type: string
-    performed_by: string
-    tournament_id: string
-    tournament_name: string
+    action: string
+    command: string
+    performed_by: {
+        user_id: string
+        username: string
+    }
+    target_id: string | null
+    target_type: string | null
+    tournament: {
+        tournament_id: string
+        tournament_name: string
+    }
+    status: string
     metadata: any
     created_at: string
 }
 
 interface LogsResponse {
+    page: number
+    limit: number
+    total: number
+    total_pages: number
     logs: AuditLog[]
-    pagination: {
-        page: number
-        limit: number
-        total: number
-        total_pages: number
-    }
 }
 
 export default function AuditLogsPage() {
@@ -34,7 +41,7 @@ export default function AuditLogsPage() {
     const tournamentId = params.id as string
 
     const [logs, setLogs] = useState<AuditLog[]>([])
-    const [pagination, setPagination] = useState<LogsResponse['pagination'] | null>(null)
+    const [pagination, setPagination] = useState<{ page: number; limit: number; total: number; total_pages: number } | null>(null)
     const [loading, setLoading] = useState(true)
     const [loadingMore, setLoadingMore] = useState(false)
     const [error, setError] = useState<string | null>(null)
@@ -80,12 +87,17 @@ export default function AuditLogsPage() {
             const data: LogsResponse = await response.json()
 
             if (reset) {
-                setLogs(data.logs)
+                setLogs(data.logs || [])
             } else {
-                setLogs(prev => [...prev, ...data.logs])
+                setLogs(prev => [...prev, ...(data.logs || [])])
             }
 
-            setPagination(data.pagination)
+            setPagination({
+                page: data.page,
+                limit: data.limit,
+                total: data.total,
+                total_pages: data.total_pages
+            })
             setCurrentPage(page)
         } catch (err) {
             setError("Failed to load")
@@ -93,6 +105,22 @@ export default function AuditLogsPage() {
             setLoading(false)
             setLoadingMore(false)
         }
+    }
+
+    function getStatusIcon(status: string) {
+        switch (status?.toUpperCase()) {
+            case 'SUCCESS':
+                return <CheckCircle size={16} className="text-emerald-500" />
+            case 'FAILED':
+                return <XCircle size={16} className="text-red-500" />
+            default:
+                return <Clock size={16} className="text-amber-500" />
+        }
+    }
+
+    function formatActionType(action: string) {
+        if (!action) return 'Unknown'
+        return action.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
     }
 
     if (loading) {
@@ -121,6 +149,7 @@ export default function AuditLogsPage() {
                         Back to Admin Panel
                     </button>
                 </div>
+                <BottomNav />
             </div>
         )
     }
@@ -158,8 +187,18 @@ export default function AuditLogsPage() {
                                 <FileText size={20} className="text-slate-400" />
                             </div>
                             <div className="flex-1 min-w-0">
-                                <p className="font-bold text-slate-900">{log.action_type}</p>
-                                <p className="text-sm text-slate-500">By: {log.performed_by}</p>
+                                <div className="flex items-center gap-2 mb-1">
+                                    <p className="font-bold text-slate-900">{formatActionType(log.action)}</p>
+                                    {getStatusIcon(log.status)}
+                                </div>
+                                {log.command && (
+                                    <p className="text-xs font-mono text-slate-600 bg-slate-50 px-2 py-1 rounded mb-2 truncate">
+                                        {log.command}
+                                    </p>
+                                )}
+                                <p className="text-sm text-slate-500">
+                                    By: {log.performed_by?.username || 'Unknown'}
+                                </p>
                                 <p className="text-xs text-slate-400 mt-1">
                                     {new Date(log.created_at).toLocaleString()}
                                 </p>
