@@ -4,6 +4,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, Suspense } from "react"
 import { useApi } from "@/hooks/use-api"
 import { ArrowLeft, Banknote, Loader2 } from "lucide-react"
+import { toast } from "sonner"
 import { BottomNav } from "@/components/bottom-nav"
 
 interface Club {
@@ -32,6 +33,7 @@ function MoneyAdminGrantForm() {
     const [reason, setReason] = useState("")
 
     useEffect(() => {
+        if (!tournamentId) return
         loadClubs()
     }, [tournamentId])
 
@@ -82,7 +84,6 @@ function MoneyAdminGrantForm() {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
-                    tournament_id: tournamentId,
                     club_id: selectedClubId,
                     amount: parseFloat(amount),
                     reason
@@ -90,6 +91,7 @@ function MoneyAdminGrantForm() {
             })
 
             if (response.ok) {
+                toast.success("Money granted successfully")
                 router.push(`/tournament/${tournamentId}/admin`)
             }
         } catch (err) {

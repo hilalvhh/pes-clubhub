@@ -79,7 +79,9 @@ export default function PlayersPage() {
     const [isCreating, setIsCreating] = useState(false)
 
     useEffect(() => {
+        if (!tournamentId) return
         loadTournamentAndClubs()
+        loadPlayers(1, true)
     }, [tournamentId])
 
     async function loadTournamentAndClubs() {

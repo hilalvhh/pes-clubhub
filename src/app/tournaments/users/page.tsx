@@ -58,6 +58,9 @@ export default function UserManagementPage() {
         try {
             const res = await api(`/api/admin/users/${userId}/role`, {
                 method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json",
+                },
                 body: JSON.stringify({ role: "owner" })
             })
 

@@ -45,8 +45,8 @@ interface Player {
 interface Transaction {
     transaction_id: string
     type: string
-    from_club: { club_id: string; club_name: string } | null
-    to_club: { club_id: string; club_name: string } | null
+    from_club: { club_id: string; name: string } | null
+    to_club: { club_id: string; name: string } | null
     amount: number
     initiated_by: { user_id: string; username: string }
     created_at: string
@@ -421,7 +421,7 @@ export default function ClubDetailPage() {
                                     </p>
                                 </div>
                                 <p className="text-sm text-slate-600">
-                                    {tx.from_club?.club_name || "System"} → {tx.to_club?.club_name || "System"}
+                                    {tx.from_club?.name || "System"} → {tx.to_club?.name || "System"}
                                 </p>
                                 <p className="text-xs text-slate-400 mt-1">
                                     by {tx.initiated_by?.username || 'Unknown'}

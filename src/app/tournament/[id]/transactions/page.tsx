@@ -11,11 +11,11 @@ interface Transaction {
     type: string
     from_club: {
         club_id: string
-        club_name: string
+        name: string
     } | null
     to_club: {
         club_id: string
-        club_name: string
+        name: string
     } | null
     amount: number
     initiated_by: {
@@ -251,11 +251,11 @@ export default function TransactionsPage() {
 
                                         <div className="flex items-center gap-2 text-sm text-slate-600 mb-2">
                                             <span className="truncate">
-                                                {tx.from_club?.club_name || 'System'}
+                                                {tx.from_club?.name || 'System'}
                                             </span>
                                             <ArrowUpRight size={14} className="flex-shrink-0 text-slate-400" />
                                             <span className="truncate">
-                                                {tx.to_club?.club_name || 'System'}
+                                                {tx.to_club?.name || 'System'}
                                             </span>
                                         </div>
 

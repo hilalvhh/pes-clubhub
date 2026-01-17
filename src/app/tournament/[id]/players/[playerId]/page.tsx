@@ -61,22 +61,27 @@ export default function PlayerDetailPage() {
             setLoading(true)
             setError(null)
 
-            const [playerRes, clubsRes] = await Promise.all([
-                fetcher(`/api/players/${playerId}?tournament_id=${tournamentId}`),
+            const [playersRes, clubsRes] = await Promise.all([
+                fetcher(`/api/players?tournament_id=${tournamentId}&limit=50`),
                 fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
             ])
 
-            if (playerRes.status === 401) {
+            if (playersRes.status === 401) {
                 router.push("/login")
                 return
             }
 
-            if (!playerRes.ok) {
+            if (!playersRes.ok) {
                 setError("Failed to load player")
                 return
             }
 
-            const playerData = await playerRes.json()
+            const playersData = await playersRes.json()
+            const playerData = (playersData.players || []).find((p: any) => p.player_id === playerId)
+            if (!playerData) {
+                setError("Player not found")
+                return
+            }
             setPlayer(playerData)
 
             if (clubsRes.ok) {
