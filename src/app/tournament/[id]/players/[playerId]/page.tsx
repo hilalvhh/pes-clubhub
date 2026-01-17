@@ -3,7 +3,7 @@
 import { useParams, useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useApi } from "@/hooks/use-api"
-import { ArrowLeft, UserCircle, Award, DollarSign, Shield, ChevronRight, Trash2, ArrowRightLeft, X, AlertTriangle } from "lucide-react"
+import { ArrowLeft, UserCircle, Award, DollarSign, Shield, ChevronRight, Trash2, ArrowRightLeft, X, AlertTriangle, Edit3 } from "lucide-react"
 import Link from "next/link"
 import { BottomNav } from "@/components/bottom-nav"
 import { useAuth } from "@/providers/auth-provider"
@@ -47,10 +47,13 @@ export default function PlayerDetailPage() {
     // Action states
     const [showTransferModal, setShowTransferModal] = useState(false)
     const [showDeleteModal, setShowDeleteModal] = useState(false)
+    const [showEditValueModal, setShowEditValueModal] = useState(false)
     const [isTransferring, setIsTransferring] = useState(false)
     const [isDeleting, setIsDeleting] = useState(false)
+    const [isUpdatingValue, setIsUpdatingValue] = useState(false)
     const [targetClubId, setTargetClubId] = useState("")
     const [customTransferFee, setCustomTransferFee] = useState<string>("")
+    const [newPlayerValue, setNewPlayerValue] = useState<string>("")
 
     useEffect(() => {
         if (!playerId || !tournamentId) return
@@ -149,6 +152,32 @@ export default function PlayerDetailPage() {
             alert("An error occurred")
         } finally {
             setIsDeleting(false)
+        }
+    }
+
+    async function handleUpdateValue() {
+        if (!newPlayerValue) return
+        try {
+            setIsUpdatingValue(true)
+            const response = await fetcher(`/api/players/${playerId}`, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    transfer_fee: parseFloat(newPlayerValue)
+                })
+            })
+
+            if (response.ok) {
+                setShowEditValueModal(false)
+                setNewPlayerValue("")
+                loadData()
+            } else {
+                const data = await response.json()
+                alert(data.error || "Update failed")
+            }
+        } catch (err) {
+            alert("An error occurred")
+        } finally {
+            setIsUpdatingValue(false)
         }
     }
 
@@ -289,7 +318,17 @@ export default function PlayerDetailPage() {
             {isAdmin && (
                 <div className="space-y-3">
                     <h3 className="text-xs font-bold text-slate-400 uppercase tracking-widest px-1">Management</h3>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
+                        <button
+                            onClick={() => {
+                                setNewPlayerValue(player.transfer_fee.toString())
+                                setShowEditValueModal(true)
+                            }}
+                            className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl active:scale-95 transition-all text-emerald-600 gap-2"
+                        >
+                            <Edit3 size={24} />
+                            <span className="text-sm font-bold">Edit Value</span>
+                        </button>
                         <button
                             onClick={() => setShowTransferModal(true)}
                             className="flex flex-col items-center justify-center p-4 bg-white border border-slate-200 rounded-2xl active:scale-95 transition-all text-blue-600 gap-2"
@@ -415,6 +454,58 @@ export default function PlayerDetailPage() {
                                 </button>
                                 <button
                                     onClick={() => setShowDeleteModal(false)}
+                                    className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all"
+                                >
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Edit Value Modal */}
+            {showEditValueModal && (
+                <div className="fixed inset-0 bg-black/50 z-[100] flex items-center justify-center p-4">
+                    <div className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden animate-in zoom-in-95 duration-200">
+                        <div className="p-6 border-b border-slate-100 flex items-center justify-between">
+                            <h2 className="text-xl font-bold text-slate-900">Edit Player Value</h2>
+                            <button
+                                onClick={() => setShowEditValueModal(false)}
+                                className="p-2 hover:bg-slate-50 rounded-full transition-colors"
+                            >
+                                <X size={20} className="text-slate-400" />
+                            </button>
+                        </div>
+                        <div className="p-6 space-y-4">
+                            <div className="p-4 bg-slate-50 rounded-2xl text-center">
+                                <p className="text-[10px] font-bold text-slate-400 uppercase mb-1">Current Value</p>
+                                <p className="text-2xl font-bold text-slate-900">{player.transfer_fee.toLocaleString()}</p>
+                            </div>
+                            <div>
+                                <label className="block text-sm font-bold text-slate-700 mb-2">
+                                    New Value
+                                </label>
+                                <input
+                                    type="number"
+                                    className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-lg font-bold"
+                                    placeholder="Enter new value"
+                                    value={newPlayerValue}
+                                    onChange={e => setNewPlayerValue(e.target.value)}
+                                    min="0"
+                                />
+                                <p className="text-xs text-slate-500 mt-2">This will update the player's value in leaderboards.</p>
+                            </div>
+                            <div className="pt-2 flex flex-col gap-3">
+                                <button
+                                    onClick={handleUpdateValue}
+                                    disabled={isUpdatingValue || !newPlayerValue}
+                                    className="w-full py-4 bg-emerald-600 text-white font-bold rounded-2xl shadow-lg shadow-emerald-100 active:scale-[0.98] transition-all disabled:opacity-50"
+                                >
+                                    {isUpdatingValue ? "Updating..." : "Update Value"}
+                                </button>
+                                <button
+                                    onClick={() => setShowEditValueModal(false)}
                                     className="w-full py-4 text-slate-500 font-bold active:scale-[0.98] transition-all"
                                 >
                                     Cancel
