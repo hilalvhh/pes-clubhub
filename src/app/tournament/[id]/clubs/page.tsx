@@ -41,25 +41,19 @@ export default function ClubsPage() {
     const [clubs, setClubs] = useState<Club[]>([])
     const [pagination, setPagination] = useState<ClubsResponse['pagination'] | null>(null)
     const [loading, setLoading] = useState(true)
-    const [loadingMore, setLoadingMore] = useState(false)
     const [error, setError] = useState<string | null>(null)
-    const [currentPage, setCurrentPage] = useState(1)
 
     useEffect(() => {
-        loadClubs(1, true)
+        loadClubs()
     }, [tournamentId])
 
-    async function loadClubs(page: number, reset: boolean = false) {
+    async function loadClubs() {
         try {
-            if (reset) {
-                setLoading(true)
-                setError(null)
-            } else {
-                setLoadingMore(true)
-            }
+            setLoading(true)
+            setError(null)
 
             const response = await fetcher(
-                `/api/clubs?tournament_id=${tournamentId}&page=${page}&limit=20`
+                `/api/clubs?tournament_id=${tournamentId}&limit=100`
             )
 
             if (response.status === 401) {
@@ -83,26 +77,12 @@ export default function ClubsPage() {
             }
 
             const data: ClubsResponse = await response.json()
-
-            if (reset) {
-                setClubs(data.clubs)
-            } else {
-                setClubs(prev => [...prev, ...data.clubs])
-            }
-
+            setClubs(data.clubs)
             setPagination(data.pagination)
-            setCurrentPage(page)
         } catch (err) {
             setError("Failed to load")
         } finally {
             setLoading(false)
-            setLoadingMore(false)
-        }
-    }
-
-    function handleLoadMore() {
-        if (pagination && currentPage < pagination.total_pages) {
-            loadClubs(currentPage + 1, false)
         }
     }
 
@@ -142,8 +122,6 @@ export default function ClubsPage() {
         )
     }
 
-    const hasMorePages = pagination && currentPage < pagination.total_pages
-
     return (
         <div className="mobile-container pb-24">
             {/* Header */}
@@ -177,7 +155,7 @@ export default function ClubsPage() {
 
             {/* Clubs List */}
             {clubs.length > 0 && (
-                <div className="space-y-3">
+                <div className="space-y-3 max-h-[calc(100vh-200px)] overflow-y-auto pr-1">
                     {clubs.map((club) => (
                         <Link
                             key={club.club_id}
@@ -213,19 +191,6 @@ export default function ClubsPage() {
                             <ChevronRight size={20} className="text-slate-300 flex-shrink-0" />
                         </Link>
                     ))}
-                </div>
-            )}
-
-            {/* Load More */}
-            {hasMorePages && (
-                <div className="mt-6 text-center">
-                    <button
-                        onClick={handleLoadMore}
-                        disabled={loadingMore}
-                        className="btn-secondary"
-                    >
-                        {loadingMore ? "Loading..." : "Load More"}
-                    </button>
                 </div>
             )}
             <BottomNav />

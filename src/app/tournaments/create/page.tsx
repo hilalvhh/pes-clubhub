@@ -37,7 +37,7 @@ export default function CreateTournamentPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (formData.tournament_name.length < 3) {
       toast.error("Tournament name must be at least 3 characters")
       return
@@ -67,7 +67,7 @@ export default function CreateTournamentPage() {
   return (
     <div className="mobile-container p-4">
       <header className="mb-6 flex items-center gap-3">
-        <button 
+        <button
           onClick={() => router.back()}
           className="p-2 -ml-2 text-gray-400 active:text-gray-900"
         >
@@ -98,7 +98,7 @@ export default function CreateTournamentPage() {
           <input
             type="range"
             min="2"
-            max="20"
+            max="50"
             step="1"
             className="w-full h-2 bg-gray-100 rounded-lg appearance-none cursor-pointer accent-blue-600"
             value={formData.club_count}
@@ -111,13 +111,13 @@ export default function CreateTournamentPage() {
           />
           <div className="flex justify-between text-[10px] text-gray-400 font-bold px-1">
             <span>2 CLUBS</span>
-            <span>20 CLUBS</span>
+            <span>50 CLUBS</span>
           </div>
         </div>
 
         <div className="pt-4 border-t border-gray-100">
           <h3 className="text-sm font-bold text-gray-900 mb-4">Advanced Settings</h3>
-          
+
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-[10px] font-bold uppercase tracking-wider text-gray-500">
