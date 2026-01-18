@@ -65,9 +65,10 @@ export default function PlayerDetailPage() {
             setLoading(true)
             setError(null)
 
-            const [playersRes, clubsRes] = await Promise.all([
+            const [playersRes, clubsRes, tournamentRes] = await Promise.all([
                 fetcher(`/api/players?tournament_id=${tournamentId}&limit=50`),
-                fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`)
+                fetcher(`/api/clubs?tournament_id=${tournamentId}&limit=50`),
+                fetcher(`/api/tournaments/${tournamentId}`)
             ])
 
             if (playersRes.status === 401) {
@@ -92,8 +93,12 @@ export default function PlayerDetailPage() {
                 const clubsData = await clubsRes.json()
                 const clubsList = clubsData.clubs || []
                 setClubs(clubsList)
+            }
 
-                if (clubsList.length > 1 || user?.isOwner) {
+            // Fix: Check tournament user_role instead of club count
+            if (tournamentRes.ok) {
+                const tournamentData = await tournamentRes.json()
+                if (tournamentData.user_role === 'admin' || tournamentData.user_role === 'owner') {
                     setIsAdmin(true)
                 }
             }
@@ -105,6 +110,9 @@ export default function PlayerDetailPage() {
     }
 
     async function handleTransfer() {
+        // Execution guard: block non-admin users
+        if (!isAdmin) return
+
         if (!targetClubId) return
         try {
             setIsTransferring(true)
@@ -136,6 +144,9 @@ export default function PlayerDetailPage() {
     }
 
     async function handleDelete() {
+        // Execution guard: block non-admin users
+        if (!isAdmin) return
+
         try {
             setIsDeleting(true)
             const response = await fetcher(`/api/players/${playerId}?tournament_id=${tournamentId}`, {
@@ -156,6 +167,9 @@ export default function PlayerDetailPage() {
     }
 
     async function handleUpdateValue() {
+        // Execution guard: block non-admin users
+        if (!isAdmin) return
+
         if (!newPlayerValue) return
         try {
             setIsUpdatingValue(true)
