@@ -54,7 +54,7 @@ export default function ClubsPage() {
             setError(null)
 
             const response = await fetcher(
-                `/api/clubs?tournament_id=${tournamentId}&limit=100`
+                `/api/clubs?tournament_id=${tournamentId}&limit=50`
             )
 
             if (response.status === 401) {
