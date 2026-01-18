@@ -44,6 +44,7 @@ export default function ClubsPage() {
     const [error, setError] = useState<string | null>(null)
 
     useEffect(() => {
+        if (!tournamentId) return
         loadClubs()
     }, [tournamentId])
 

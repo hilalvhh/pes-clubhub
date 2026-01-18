@@ -113,6 +113,7 @@ export default function LeaderboardsPage() {
     const [playersError, setPlayersError] = useState<string | null>(null)
 
     useEffect(() => {
+        if (!tournamentId) return
         loadClubs(1, true)
     }, [tournamentId])
 
@@ -358,8 +359,8 @@ export default function LeaderboardsPage() {
                             key={tab.id}
                             onClick={() => handleTabChange(tab.id)}
                             className={`flex items-center gap-2 px-4 py-2 rounded-lg font-medium whitespace-nowrap transition-colors ${isActive
-                                    ? 'bg-blue-600 text-white'
-                                    : 'bg-white text-slate-700 border border-slate-200'
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-white text-slate-700 border border-slate-200'
                                 }`}
                         >
                             <Icon size={16} />
@@ -629,9 +630,9 @@ export default function LeaderboardsPage() {
                                 </div>
                             )}
                         </>
-                        )}
-                    </>
-                )}
+                    )}
+                </>
+            )}
             <BottomNav />
         </div>
     )
