@@ -15,9 +15,9 @@ export function useApi() {
 
     let response = await fetch(path, { ...options, headers, credentials: 'include' })
 
-    const isAuthRoute = 
-      path.includes("/api/auth/login") || 
-      path.includes("/api/auth/register") || 
+    const isAuthRoute =
+      path.includes("/api/auth/login") ||
+      path.includes("/api/auth/register") ||
       path.includes("/api/auth/verify-otp")
 
     // Handle 401 - Refresh once (except for auth routes)
@@ -33,8 +33,21 @@ export function useApi() {
       }
     }
 
+    // Determine if this is a silent route (GET requests to data-fetch endpoints)
+    // These routes handle errors locally (empty states, error screens)
+    const isGetRequest = !options.method || options.method === 'GET'
+    const isDataFetchRoute =
+      path.includes("/api/clubs") ||
+      path.includes("/api/players") ||
+      path.includes("/api/leaderboards") ||
+      path.includes("/api/tournaments") ||
+      path.includes("/api/notifications") ||
+      path.includes("/api/analytics")
+
+    const shouldSuppressToast = isGetRequest && isDataFetchRoute
+
     // Handle other errors generically
-    if (!response.ok) {
+    if (!response.ok && !shouldSuppressToast) {
       // Try to get error message from response
       let errorMessage = ""
       try {
